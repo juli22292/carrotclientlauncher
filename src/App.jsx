@@ -9,6 +9,7 @@ import Discover from './Discover.jsx';
 import SettingsPage from './SettingsPage.jsx';
 import { DownloadsPage, HomePage, InstanceImage, LibraryPage } from './LauncherPages.jsx';
 import { t, useLocale, getLocale, setLocale } from './i18n.js';
+import { useUpdateInteraction } from './update-interaction.js';
 
 const api = window.carrot;
 const nav = [
@@ -31,6 +32,7 @@ function Modal({
   const ref = useRef();
   const closeRef = useRef(close);
   closeRef.current = close;
+  useUpdateInteraction(true);
   useEffect(() => {
     const prior = document.activeElement;
     (ref.current?.querySelector('input:not([type="checkbox"]),select,textarea') || ref.current?.querySelector('button'))?.focus();
@@ -88,6 +90,7 @@ export default function App() {
   const content = useRef(null);
   const refreshRequest = useRef(0);
   const { page, instanceId, section } = route;
+  useUpdateInteraction(Boolean(pending || dragging || savingLanguage));
 
   const notify = (message, error = false) => setToast({ message, error, id: Date.now() });
   const run = async action => {

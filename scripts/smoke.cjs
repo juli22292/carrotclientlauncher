@@ -1,4 +1,4 @@
-const { _electron: electron } = require('@playwright/test');
+const { _electron: electron, expect } = require('@playwright/test');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -124,31 +124,61 @@ async function main() {
     await app.evaluate(({BrowserWindow,ipcMain})=>{
       const win=BrowserWindow.getAllWindows()[0];win.setSize(1440,940);
       globalThis.carrotUpdateCalls=[];
-      let state={enabled:true,status:'available',currentVersion:'0.0.1',version:'0.0.2',progress:0,transferred:0,total:1000,lastChecked:Date.now(),error:''};
-      const send=()=>win.webContents.send('carrot:update',{...state});
-      for(const method of ['downloadUpdate','installUpdate','checkForUpdates'])ipcMain.removeHandler('carrot:'+method);
-      ipcMain.handle('carrot:downloadUpdate',async()=>{
-        globalThis.carrotUpdateCalls.push('download');state={...state,status:'downloading',progress:50,transferred:500};send();
-        await new Promise(resolve=>setTimeout(resolve,30));state={...state,status:'downloaded',progress:100,transferred:1000};send();return state;
+      globalThis.carrotUpdateInteractions=[];
+      let state={enabled:true,status:'available',currentVersion:'0.0.7',version:'0.0.8',progress:0,transferred:0,total:1000,lastChecked:Date.now(),error:''};
+      globalThis.carrotSendUpdate = (patch = {}) => {
+        state = {...state, ...patch};
+        win.webContents.send('carrot:update', state);
+        return state;
+      };
+      for (const method of ['checkForUpdates', 'setUpdateInteractionBusy']) ipcMain.removeHandler('carrot:'+method);
+      ipcMain.handle('carrot:checkForUpdates',()=>{
+        globalThis.carrotUpdateCalls.push('check');
+        return globalThis.carrotSendUpdate({ status:'downloading', error:'', progress:50, transferred:500 });
       });
-      ipcMain.handle('carrot:installUpdate',()=>{globalThis.carrotUpdateCalls.push('install');state={...state,status:'installing'};send();return state;});
-      ipcMain.handle('carrot:checkForUpdates',()=>{send();return state;});
-      send();
+      ipcMain.handle('carrot:setUpdateInteractionBusy',(_event, token, busy)=>{
+        globalThis.carrotUpdateInteractions.push({ token, busy });
+      });
+      globalThis.carrotSendUpdate();
     });
     await page.getByRole('button',{name:'Update anzeigen',exact:true}).click();
-    await page.getByRole('heading',{name:'Launcher-Updates',exact:true}).waitFor();
-    assert.equal(await page.getByRole('button',{name:'Update installieren',exact:true}).count(),0);
-    await page.getByRole('button',{name:'Update herunterladen',exact:true}).click();
-    await page.getByRole('button',{name:'Update installieren',exact:true}).waitFor();
-    assert.deepEqual(await app.evaluate(()=>globalThis.carrotUpdateCalls),['download']);
+    const updates = page.getByRole('region',{name:'Launcher-Updates',exact:true});
+    await updates.getByRole('heading',{name:'Launcher-Updates',exact:true}).waitFor();
+    await expect(updates.getByText('Der Download von Version 0.0.8 startet automatisch.',{exact:true})).toBeVisible();
+    await expect(updates.getByRole('button',{name:/Update installieren|Update herunterladen/})).toHaveCount(0);
+
+    await app.evaluate(()=>globalThis.carrotSendUpdate({status:'error',error:'Die Update-Prüfung ist fehlgeschlagen.'}));
+    await updates.getByRole('button',{name:'Erneut prüfen',exact:true}).click();
+    await expect(updates.getByRole('progressbar',{name:'Launcher-Update'})).toHaveAttribute('aria-valuenow','50');
+    assert.deepEqual(await app.evaluate(()=>globalThis.carrotUpdateCalls),['check']);
+
+    await app.evaluate(({BrowserWindow})=>{
+      BrowserWindow.getAllWindows()[0].webContents.send('carrot:status',{jobs:[],running:['test-game']});
+      globalThis.carrotSendUpdate({status:'downloaded',progress:100,transferred:1000});
+    });
+    await expect(updates.getByText('Das Update wird nach dem Spielen und nach laufenden Vorgängen automatisch installiert.',{exact:true})).toBeVisible();
     await page.screenshot({path:'test-results/updates-downloaded.png'});
-    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.send('carrot:status',{jobs:[],running:['test-game']}));
-    assert.equal(await page.getByRole('button',{name:'Update installieren',exact:true}).isDisabled(),true);
-    await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.send('carrot:status',{jobs:[],running:[]}));
-    await page.getByRole('button',{name:'Update installieren',exact:true}).click();
-    assert.deepEqual(await app.evaluate(()=>globalThis.carrotUpdateCalls),['download','install']);
+    await app.evaluate(({BrowserWindow})=>{
+      BrowserWindow.getAllWindows()[0].webContents.send('carrot:status',{jobs:[],running:[]});
+      globalThis.carrotSendUpdate({status:'installing'});
+    });
+    await expect(updates.getByText('Das Update wird installiert. Der Launcher startet danach neu.',{exact:true})).toBeVisible();
+    await expect(updates.getByRole('button',{name:'Jetzt prüfen',exact:true})).toBeDisabled();
+    assert.deepEqual(await app.evaluate(()=>globalThis.carrotUpdateCalls),['check']);
+
+    await app.evaluate(()=>globalThis.carrotSendUpdate({enabled:false,status:'disabled',version:null,disabledReason:'portable'}));
+    await expect(updates.getByText('Automatische Updates sind für die installierte Ausgabe verfügbar.',{exact:true})).toBeVisible();
+    await expect(updates.getByRole('button')).toHaveCount(0);
+
+    // The restart stays blocked when the draft and a modal overlap.
+    await page.getByRole('switch',{name:'Launcher beim Spielen minimieren'}).click();
+    await page.getByRole('button',{name:'Profil wählen',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Schließen',exact:true}).first().click();
+    await expect.poll(async()=> (await app.evaluate(()=>globalThis.carrotUpdateInteractions)).at(-1)?.busy).toBe(true);
+    await page.getByRole('button',{name:'Verwerfen',exact:true}).click();
+    await expect.poll(async()=> (await app.evaluate(()=>globalThis.carrotUpdateInteractions)).at(-1)?.busy).toBe(false);
     assert.deepEqual(errors,[]);
-    console.log('PASS: native UI, separate update download/install actions, install blocked while playing, both profile modes, offline UUID, river images, Microsoft flow and compact layout; no renderer errors.');
+    console.log('PASS: native UI shows auto-update progress, deferred restart, retry and portable status; unsaved drafts and dialogs block restart. Both profile modes, Microsoft flow and compact layout passed without renderer errors.');
     console.log('Test data: '+root);
   } finally { await app.close(); }
 }

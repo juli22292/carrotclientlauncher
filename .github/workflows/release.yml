@@ -17,16 +17,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     env:
-      GH_TOKEN: ${{ github.token }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
       - name: Check release version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/release-info.cjs
       - name: Install dependencies
         if: steps.version.outputs.publish == 'true'
@@ -34,12 +37,37 @@ jobs:
       - name: Test
         if: steps.version.outputs.publish == 'true'
         run: npm test
-      - name: Build Windows installer and portable EXE
+      - name: Build Windows installers and portable EXE
         if: steps.version.outputs.publish == 'true'
         run: npm run dist
+      - name: Sign release manifest
+        if: steps.version.outputs.publish == 'true'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/sign-release.cjs
       - name: Verify release files
         if: steps.version.outputs.publish == 'true'
         run: node scripts/verify-release.cjs
-      - name: Publish complete GitHub Release
+      - name: Install and start Windows package on the clean runner
         if: steps.version.outputs.publish == 'true'
+        run: node scripts/installer-test.cjs
+      - name: Authenticate to public downloads repository
+        id: publisher
+        if: steps.version.outputs.publish_public == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: juli22292
+          repositories: carrotclientlauncher-downloads
+          permission-contents: write
+      - name: Publish complete public GitHub Release
+        if: steps.version.outputs.publish_public == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
         run: node scripts/publish-release.cjs
+      - name: Publish one-time migration release on the old channel
+        if: steps.version.outputs.publish_bridge == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-release.cjs --bridge

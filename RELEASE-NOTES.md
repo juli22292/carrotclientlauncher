@@ -1,15 +1,9 @@
-## CarrotClientLauncher 0.0.7
+## CarrotClientLauncher 0.0.8
 
-Die Startseite zeigt das zuletzt gespielte Profil mit direktem Zugriff auf Spielen und Instanzverwaltung. Von dort aus kannst du auch sofort nach Mods, Modpacks und Ressourcenpaketen suchen.
+Lade **CarrotClientLauncher-Setup-x64.exe** herunter und starte ihn. Der Installer ruft die aktuelle stabile Version ab und öffnet den Windows-Installationsassistenten. Dieselbe Datei funktioniert auch bei späteren Veröffentlichungen.
 
-- In der Bibliothek lassen sich Favoriten und Modpacks mit einem Loaderfilter kombinieren. Du kannst nach Namen, Spielversionen oder Loadern suchen und zwischen Kacheln und Liste wechseln.
-- In der Instanzverwaltung sind Spielen, Favoriten, Spielordner und Installation im Kopfbereich erreichbar. Inhaltsfilter, Dateisuche und Aktionen stehen beieinander. Archivieren findest du in den Instanzeinstellungen.
-- In Entdecken teilen sich Inhaltstypen, Suche, Zielinstanz und Filter einen Bereich. Die Ergebnisse nutzen die volle Breite. Die globale Suche und die Suche innerhalb einer Instanz behalten ihre jeweiligen Filter.
-- Die Launcher-Einstellungen haben eine Bereichsnavigation. Speichern und Verwerfen bleiben beim Scrollen erreichbar. Der Update-Hinweis springt direkt zu den Launcher-Updates.
-- Die Downloadseite zeigt laufende Vorgänge vor dem Verlauf.
+Der installierte Launcher prüft beim Start und im laufenden Betrieb auf Updates. Neue Versionen werden automatisch heruntergeladen. Die Installation und der Neustart folgen, sobald Minecraft beendet ist und keine laufenden Vorgänge, Dialoge oder ungespeicherten Einstellungen mehr offen sind.
 
-### Installation
+Version und Prüfsumme stehen in einer digital signierten Datei. Installer und Launcher prüfen diese Signatur, die Dateigröße und SHA-512 vor der Installation. Die Downloads und Updates sind öffentlich erreichbar.
 
-Windows-Setup: carrotclientlaunchersetup.exe. Portable Version: carrotclientlauncher.exe.
-
-Die Oberfläche ist auf Deutsch und Englisch verfügbar. Es wurden 73 automatisierte Tests sowie native Oberflächentests für Sprachwechsel, Import, Inhaltsinstallation, Sicherungen und das Update-Menü ausgeführt.
+Wenn du 0.0.7 oder eine ältere Version verwendest, installiere den angebotenen Übergang auf 0.0.8 einmal manuell oder starte den neuen Installer. Die portable Ausgabe bleibt separat verfügbar.

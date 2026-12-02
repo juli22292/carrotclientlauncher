@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Archive, ArrowLeft, Box, Check, Clock3, Compass, Download, FileText, FolderOpen, Image, LoaderCircle, Package, Play, Plus, RefreshCw, RotateCcw, Search, Settings, ShieldCheck, Star, Trash2, UserRound, WandSparkles, X } from 'lucide-react';
 import { loaderName } from './loaders.js';
 import LoaderPicker from './LoaderPicker.jsx';
+import { useUpdateInteraction } from './update-interaction.js';
 import './instance-layout.css';
 
 const api = window.carrot;
@@ -204,6 +205,10 @@ export default function InstancePage({
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const localBusy = useRef(false);
+
+  const appearanceChanged = name.trim() !== i.name || description !== (i.description || '');
+  const versionChanged = version !== i.version || loader !== i.loader || loaderVersion !== (i.loaderVersion || '');
+  useUpdateInteraction(busy || (tab === 'overview' && (appearanceChanged || versionChanged)));
 
   const blocked = gameBusy || busy || running;
   const modsAllowed = !running && i.loader !== 'vanilla';
@@ -453,7 +458,7 @@ export default function InstancePage({
           <label className="field">{t('Beschreibung')}
             <textarea maxLength={300} rows={3} value={description} onChange={event => setDescription(event.target.value)} placeholder={t('Zum Beispiel: Survival mit Freunden')} />
           </label>
-          <button className="button secondary compact" disabled={busy || !name.trim() || (name.trim() === i.name && description === (i.description || ''))} onClick={() => run(async () => {
+          <button className="button secondary compact" disabled={busy || !name.trim() || !appearanceChanged} onClick={() => run(async () => {
             await api.updateInstance(i.id, { name, description });
             notify('Instanz gespeichert.');
           })}><Check size={15} />{t('Speichern')}</button>
@@ -485,7 +490,7 @@ export default function InstancePage({
             setLoaderVersion(nextVersion);
           }} onAvailability={setLoaderReady} />
           <p>{t('Vor dem Wechsel wird bei aktivierten automatischen Backups eine Sicherung angelegt. Prüfe danach, ob deine Mods zur neuen Version passen. Öffne neuere Welten nicht mit einer älteren Minecraft-Version.')}</p>
-          <button className="button secondary compact" disabled={blocked || !loaderReady || (version === i.version && loader === i.loader && loaderVersion === (i.loaderVersion || ''))} onClick={() => showConfirmation({ kind: 'version' })}>
+          <button className="button secondary compact" disabled={blocked || !loaderReady || !versionChanged} onClick={() => showConfirmation({ kind: 'version' })}>
             {t('Versionswechsel vorbereiten')}
           </button>
         </section>

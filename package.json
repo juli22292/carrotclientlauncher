@@ -1,6 +1,6 @@
 {
   "name": "carrotclientlauncher",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": true,
   "description": "Dein Launcher. Deine Welten. Ein Minecraft Java Launcher für Windows.",
   "author": "CarrotClient",
@@ -41,6 +41,7 @@
       "dist/**/*",
       "electron/**/*",
       "assets/icon.ico",
+      "installer/update-public.pem",
       "package.json"
     ],
     "asar": true,
@@ -72,10 +73,8 @@
     },
     "publish": [
       {
-        "provider": "github",
-        "owner": "juli22292",
-        "repo": "carrotclientlauncher",
-        "releaseType": "release"
+        "provider": "generic",
+        "url": "https://github.com/juli22292/carrotclientlauncher-downloads/releases/latest/download/"
       }
     ],
     "nsis": {

@@ -9,6 +9,7 @@ test-results/
 *.pfx
 *.p12
 *.pem
+!installer/update-public.pem
 account.bin
 offline-profile.json
 launcher.json

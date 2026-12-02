@@ -1,22 +1,39 @@
 const { spawnSync } = require('node:child_process');
-const { version } = require('../package.json');
-const repository = 'juli22292/carrotclientlauncher', tag = 'v' + version;
-function gh(args, capture = false) {
-  const result = spawnSync('gh', args, { encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', windowsHide: true });
-  if (result.error || result.status !== 0) throw new Error(result.error?.message || result.stderr || 'GitHub CLI failed.');
-  return result.stdout;
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { version, tag, bridgeVersion, sourceRepo, downloadRepo, files, releaseAt, stableVersion, compareVersions } = require('./release-config.cjs');
+
+function gh(args) {
+  const result = spawnSync('gh', args, { stdio: 'inherit', windowsHide: true });
+  if (result.error || result.status !== 0) throw new Error(result.error?.message || 'GitHub CLI failed.');
 }
+
 async function main() {
-  const response = await fetch(`https://api.github.com/repos/${repository}/releases/tags/${tag}`, { headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'CarrotClientLauncher-Release' }, signal: AbortSignal.timeout(30000) });
-  if (response.status === 404) {
-    gh(['release', 'create', tag, '--repo', repository, '--target', process.env.GITHUB_SHA, '--title', `CarrotClientLauncher ${version}`, '--notes-file', 'RELEASE-NOTES.md', '--draft']);
-  } else {
-    if (!response.ok) throw new Error('Cannot inspect existing release: HTTP ' + response.status);
-    if (!(await response.json()).draft) throw new Error('This version is already public. Published releases are not overwritten.');
+  const bridge = process.argv[2] === '--bridge';
+  if (bridge && version !== bridgeVersion) throw new Error('Only the migration release is published to the source repository.');
+  const repo = bridge ? sourceRepo : downloadRepo;
+  const output = path.resolve(process.env.CARROT_RELEASE_DIR || 'release');
+  const [existing, latest] = await Promise.all([
+    releaseAt(repo, 'tags/' + tag, process.env.GH_TOKEN),
+    releaseAt(repo, 'latest', process.env.GH_TOKEN)
+  ]);
+  if (existing && !existing.draft) throw new Error(`${repo} ${tag} already exists. Published assets are immutable to this workflow.`);
+  if (!bridge && latest && (!stableVersion(latest.tag_name) || compareVersions(tag, latest.tag_name) < 0)) {
+    throw new Error('This build would move the public update channel backwards.');
   }
-  const assets = ['carrotclientlaunchersetup.exe', 'carrotclientlaunchersetup.exe.blockmap', 'carrotclientlauncher.exe', 'latest.yml', 'SHA256SUMS.txt'].map(file => 'release/' + file);
-  gh(['release', 'upload', tag, '--repo', repository, ...assets, '--clobber']);
-  gh(['release', 'edit', tag, '--repo', repository, '--draft=false', '--latest']);
-  console.log(`Published https://github.com/${repository}/releases/tag/${tag}`);
+  if (bridge) {
+    const publicRelease = await releaseAt(downloadRepo, 'tags/' + tag);
+    assert(publicRelease && !publicRelease.draft && !publicRelease.prerelease, 'Publish and verify the download release before migrating the old channel.');
+  }
+  if (!existing) {
+    const branch = bridge ? process.env.GITHUB_SHA || 'main' : 'main';
+    gh(['release', 'create', tag, '--repo', repo, '--target', branch, '--title',
+      `CarrotClientLauncher ${version}`, '--notes-file', 'RELEASE-NOTES.md', '--draft']);
+  }
+  const paths = [...files, 'SHA256SUMS.txt'].map(file => path.join(output, file));
+  gh(['release', 'upload', tag, '--repo', repo, ...paths, '--clobber']);
+  gh(['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest']);
+  console.log(`Published https://github.com/${repo}/releases/tag/${tag}`);
 }
+
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

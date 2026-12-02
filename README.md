@@ -1,12 +1,12 @@
 # CarrotClientLauncher
 
-Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.0.7**.
+Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.0.8**.
 
 ## Öffnen
 
-**[Windows-Installer herunterladen](https://github.com/juli22292/carrotclientlauncher/releases/latest/download/carrotclientlaunchersetup.exe)** und `carrotclientlaunchersetup.exe` öffnen. Der Standardordner heißt `%LOCALAPPDATA%\Programs\CarrotClientLauncherApp`. Die Anwendung startet über die Verknüpfung **CarrotClientLauncher** oder über `carrotclientlauncher.exe` im Programmordner. Eine Installation für alle Benutzer ist im Assistenten ebenfalls möglich.
+**[Windows-Installer herunterladen](https://github.com/juli22292/carrotclientlauncher-downloads/releases/latest/download/CarrotClientLauncher-Setup-x64.exe)** und `CarrotClientLauncher-Setup-x64.exe` öffnen. Diese Datei lädt beim Ausführen die aktuelle stabile Version und öffnet den Installationsassistenten. Der Standardordner heißt `%LOCALAPPDATA%\Programs\CarrotClientLauncherApp`.
 
-Zusätzlich liegt `release/carrotclientlauncher.exe` als portable Variante bei. Bestehende Instanzen und Profile bleiben im bisherigen Datenordner erhalten.
+Die portable EXE bleibt verfügbar. Automatische Installation von Updates ist für die installierte Ausgabe vorgesehen. Instanzen und Profile bleiben beim Wechsel zur installierten Ausgabe im bisherigen Datenordner.
 
 Auf der Startseite **Profil wählen** öffnen. Unter **Microsoft** die Anmeldung auf Microsofts Webseite abschließen oder unter **Cracked / Offline** einen Spielernamen wählen und **Offline-Profil verwenden** drücken. Anschließend **Neue Instanz** wählen, einen Namen, eine Minecraft-Version und Vanilla, Fabric, Forge, NeoForge oder Quilt auswählen. Mit dem Play-Button werden Minecraft und bei Bedarf die passende Java-Laufzeit geladen. Eine Internetverbindung ist dafür nötig. Heruntergeladene Spieldateien und Java werden zwischen Instanzen wiederverwendet.
 
@@ -25,7 +25,7 @@ Das Fenster passt beim Öffnen in den verfügbaren Bildschirmbereich. In kleiner
 - Das bereitgestellte Flussbild als Standardbild für Instanzen, Seitenleiste und Instanzdialoge.
 - Arbeitsspeicher, Startauflösung, Snapshot-Auswahl und Minimierung beim Spielen.
 - Discord Rich Presence: Hauptmenü im Launcher, Modloader und Minecraft-Version beim Spielen und ein Schalter zum Abschalten.
-- Updates über die öffentlichen GitHub Releases: automatische Prüfung alle 60 Sekunden, Download und Installation getrennt per Schaltfläche.
+- Der installierte Launcher prüft beim Start und jede Minute auf Updates, lädt sie im Hintergrund und installiert sie mit einem Neustart, sobald das Spiel und laufende Vorgänge beendet sind.
 - Live-Suche und direkte Installation von Modrinth-Mods, Shadern und Ressourcenpaketen mit Versionsprüfung und erforderlichen Abhängigkeiten; Mod-Updates und Aktivieren/Deaktivieren.
 - `.mrpack`-Modpackimport über Dateiauswahl, Drag-and-drop oder die Modrinth-Suche, einschließlich passender Loader-Version und Client-Overrides.
 - Profilimport für Modrinth, Laby, Lunar, NoRisk und Badlion über erkannte Formate bzw. Spielordner/Standardexporte. Formatgrenzen stehen in [IMPORT-FORMATS.md](IMPORT-FORMATS.md).
@@ -52,13 +52,11 @@ Neue Modpacks werden unter **Entdecken → Modpacks** global gesucht. Ein einzel
 
 ## Launcher-Updates
 
-Die Updatequelle ist ausschließlich das öffentliche Repository [juli22292/carrotclientlauncher](https://github.com/juli22292/carrotclientlauncher). Der installierte Launcher prüft beim Start und anschließend alle 60 Sekunden auf eine neuere stabile Version. Prüfungen überlappen nicht; während eines laufenden Update-Downloads oder bei einem bereits installationsbereiten Update wird kein zweiter Vorgang gestartet.
+Der universelle Installer und der installierte Launcher beziehen Dateien aus dem [öffentlichen Download-Repository](https://github.com/juli22292/carrotclientlauncher-downloads/releases). Die Website kann dauerhaft auf den Installer verlinken. Für den Download und die Updates ist kein GitHub-Konto erforderlich.
 
-1. Der Hinweis auf eine neue Version öffnet **Einstellungen → Launcher-Updates**.
-2. **Update herunterladen** lädt den Installer und prüft seine SHA-512-Prüfsumme anhand der Release-Metadaten.
-3. **Update installieren** beendet den Launcher und startet den Installationsassistenten. Minecraft und laufende Installationsjobs müssen vorher beendet werden.
+Der Launcher prüft beim Start und danach alle 60 Sekunden. Er lädt die neuere stabile Version automatisch herunter. Das Update wird nach einer kurzen Ruhezeit installiert und der Launcher neu gestartet. Solange Minecraft läuft, ein Dialog offen ist oder Änderungen gespeichert werden müssen, wartet der Launcher. Vor einem Update prüft er die Signatur der Versionsdatei sowie Größe und SHA-512 des vollständigen Installers.
 
-Herunterladen und Installieren sind ausdrücklich getrennt. Das normale Schließen installiert keine Updates automatisch. Der Launcher enthält keinen GitHub-Token; öffentliche Release-Dateien sind ohne Anmeldung abrufbar. Ein Downloadfehler kann erneut versucht werden. Der Standardinstaller erhält bestehende Profile, Instanzen und Spielstände.
+Versionen bis 0.0.7 verwenden den bisherigen GitHub-Kanal. Dort steht 0.0.8 einmalig als Übergang bereit. Nutzer dieser älteren Versionen können den angebotenen Übergang einmal manuell installieren oder den universellen Installer ausführen. Ab 0.0.8 nutzt der Launcher den getrennten Kanal.
 
 ## Microsoft-Anmeldung
 
@@ -134,11 +132,11 @@ Die Tests verwenden getrennte temporäre Datenordner und verändern keine Benutz
 
 Die Discord-Tests verwenden einen eigenen lokalen IPC-Testserver und kontrollierte Spielprozesse. Sie prüfen Statuswechsel einschließlich Absturz und paralleler Instanzen, verspäteten Discord-Start, Wiederverbindung, fragmentierte Nachrichten, Fehler, Zeitüberschreitungen und das Entfernen der Aktivität. Die UI- und EXE-Tests deaktivieren Discord über `CARROT_DISABLE_DISCORD=1`, damit diese Tests keine Aktivität im echten Discord-Konto veröffentlichen.
 
-Die Update-Tests prüfen den Minutentakt, getrennte Download-/Installationsaktionen, Fehler und Wiederholungen sowie die Sperre bei laufendem Spiel. UI- und EXE-Tests verwenden `CARROT_DISABLE_UPDATES=1`; der UI-Test simuliert die Update-Schaltflächen ohne einen echten Installer zu starten.
+Die Tests prüfen den Minutentakt, automatische Downloads, die Installation nach einer Ruhezeit, Fehler und Wiederholungen sowie die Sperre bei laufendem Spiel. Bootstrap-Tests prüfen Versionswechsel, Signatur, Dateigröße und Prüfsumme. UI- und EXE-Tests isolieren die Nutzerdaten.
 
 ## Neue Version veröffentlichen
 
-Die GitHub-Actions-Datei `.github/workflows/release.yml` läuft bei einem Push auf `main`. Für jede noch nicht veröffentlichte stabile Versionsnummer aus `package.json` werden Tests, Installer und portable EXE auf Windows gebaut. Die Release-Dateien und Prüfsummen werden zuerst hochgeladen; erst danach wird das Release öffentlich und als neueste Version markiert. Bereits veröffentlichte Versionen werden nicht überschrieben.
+GitHub Actions baut und testet nach einem Push auf `main` jede neue stabile Versionsnummer aus `package.json`. Der Workflow erstellt einen Release-Entwurf im öffentlichen Download-Repository, lädt alle Dateien hoch und markiert den vollständigen Release anschließend als aktuell.
 
 Für ein weiteres Update die Änderungen committen, die Versionsnummer erhöhen und pushen:
 
@@ -147,7 +145,13 @@ npm version patch
 git push origin main --follow-tags
 ```
 
-Vor dem Versionsschritt muss der Arbeitsbaum sauber sein. Neue Funktionen können mit `npm version minor` eine neue Minor-Version bekommen. Der Workflow veröffentlicht `carrotclientlaunchersetup.exe`, `carrotclientlauncher.exe`, `carrotclientlaunchersetup.exe.blockmap`, `latest.yml` und `SHA256SUMS.txt`. GitHub stellt zusätzlich den Quellcode des Release-Tags als ZIP und TAR bereit. Der Workflow nutzt nur den temporären GitHub-Actions-Token mit `contents: write`.
+Das Download-Repository enthält nur eine README und die Release-Dateien. Dazu zählen `CarrotClientLauncher-Setup-x64.exe`, der vollständige Installationsassistent, die portable EXE, `latest.json`, `latest.json.sig`, die bisherigen Update-Metadaten und die Prüfsummen.
+
+Die private GitHub App erhält **Contents: Read and write** für genau `juli22292/carrotclientlauncher-downloads`. In den Actions-Einstellungen des Quellrepos stehen die Variable `RELEASE_APP_CLIENT_ID` und das Secret `RELEASE_APP_PRIVATE_KEY`. Die App erstellt nur ein kurzlebiges Token für diesen Release-Schritt. Der Repository-Token wird für das einmalige Übergangsrelease im bisherigen Repository verwendet.
+
+Das Actions-Secret `UPDATE_SIGNING_KEY` enthält den privaten RSA-Schlüssel. Installer und Launcher enthalten den öffentlichen Schlüssel `installer/update-public.pem`. Das Signieren läuft in einem eigenen CI-Schritt nach dem Build. Der private Schlüssel braucht eine gesicherte Backup-Kopie. Eine Änderung des Vertrauensschlüssels erfordert eine geplante Migration.
+
+Vor dem Wechsel auf privat den öffentlichen Installer und das Übergangsrelease 0.0.8 prüfen. Nutzer von 0.0.7, die erst nach dem Wechsel aktualisieren, benötigen einmalig den universellen Installer. Danach bleiben Installation und Updates unabhängig vom Quellrepo. Bereits früher veröffentlichte Kopien bleiben durch einen Sichtbarkeitswechsel abrufbar, wenn jemand sie gesichert hat. Die ausgelieferte Electron-Anwendung enthält lesbaren Anwendungscode im Paket.
 
 Für Version 0.2.2 hat zusätzlich die installierte Discord-Desktop-App die Hauptmenü-Aktivität mit der eigenen Application ID und dem konfigurierten Bild bestätigt. Die Anzeige beim Spielen wurde mit kontrollierten Spielprozessen geprüft; ein echter Minecraft-Start benötigt weiterhin das lizenzierte Konto auf dem Ziel-PC.
 

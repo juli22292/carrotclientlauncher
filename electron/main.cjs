@@ -68,6 +68,12 @@ if (process.env.CARROT_DATA_DIR) {
   app.setPath('userData', directory);
 }
 let window, store, engine, auth, presence, updates, content;
+let activeOperations = 0;
+const updateInteractions = new Set();
+const updateControl = new Set([
+  'getData', 'checkForUpdates', 'downloadUpdate', 'installUpdate',
+  'setUpdateInteractionBusy', 'windowAction'
+]);
 const tr = value => translateMessage(value, store?.data.settings.language);
 const updatePresence = () => syncPresence(presence, engine, store, process.env.CARROT_DISABLE_DISCORD === '1');
 const emit = (event, value) => {
@@ -78,10 +84,20 @@ function bind(name, handler) {
   ipcMain.handle('carrot:' + name, async (event, ...args) => {
     const url = event.senderFrame?.url || '';
     if (event.sender !== window?.webContents || !(url.startsWith('carrot://app/') || process.env.CARROT_DEV_URL && new URL(url).origin === process.env.CARROT_DEV_URL)) throw new Error('Unbekannte Anfrage.');
+    const operation = !updateControl.has(name);
+    if (operation && updates?.state().status === 'installing') {
+      throw new Error(tr('Der Launcher wird gerade aktualisiert. Bitte warte auf den Neustart.'));
+    }
+    if (operation) {
+      activeOperations++;
+      updates?.markActivity();
+    }
     try {
       return await handler(...args);
     } catch (e) {
       throw new Error(tr(e.message.replace(/Bearer\s+\S+/g, '[redacted]')));
+    } finally {
+      if (operation) activeOperations--;
     }
   });
 }
@@ -112,6 +128,12 @@ function createWindow() {
     action: 'deny'
   }));
   window.webContents.on('will-navigate', event => event.preventDefault());
+  const resetInteractions = () => {
+    updateInteractions.clear();
+    updates?.markActivity();
+  };
+  window.webContents.on('did-start-loading', resetInteractions);
+  window.webContents.on('render-process-gone', resetInteractions);
   window.once('ready-to-show', () => {
     window.show();
     if (process.env.CARROT_SMOKE_TEST) setTimeout(() => app.quit(), 3000);
@@ -140,13 +162,18 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
     content = new Content(store, engine, emit);
     auth = new Auth(store, emit);
     await auth.init();
-    const updateEnabled = app.isPackaged && process.platform === 'win32' && process.env.CARROT_DISABLE_UPDATES !== '1';
+    const portable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
+    const updateEnabled = app.isPackaged && process.platform === 'win32'
+      && !portable && process.env.CARROT_DISABLE_UPDATES !== '1';
     updates = new Updates({
       client: updateEnabled ? require('electron-updater').autoUpdater : null,
       version: app.getVersion(),
       emit,
       enabled: updateEnabled,
-      canInstall: () => !engine.running.size && !engine.starting.size && !engine.busy
+      disabledReason: portable ? 'portable' : null,
+      canInstall: () => !activeOperations && !updateInteractions.size && !auth.pending && !auth.refreshing
+        && !engine.running.size && !engine.starting.size && !engine.busy,
+      beforeApply: () => Promise.allSettled([store.pending, auth.writes])
     });
     updatePresence();
     bind('getData', () => ({
@@ -165,6 +192,15 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
     bind('checkForUpdates', () => updates.check());
     bind('downloadUpdate', () => updates.download());
     bind('installUpdate', () => updates.install());
+    bind('setUpdateInteractionBusy', (token, busy) => {
+      if (typeof token !== 'string' || !/^[a-z0-9:_-]{1,80}$/i.test(token) || typeof busy !== 'boolean') return;
+      if (busy) {
+        if (updateInteractions.size < 64) updateInteractions.add(token);
+        updates.markActivity();
+      } else {
+        updateInteractions.delete(token);
+      }
+    });
     bind('getVersions', () => engine.versions());
     bind('getLoaderVersions', async (loader, version) => (await engine.loaders.versions(loader, version)).map(({
       version,

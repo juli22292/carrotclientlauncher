@@ -5,6 +5,7 @@ import {
 import { AccountSettings } from './Account.jsx';
 import { UpdateSettings } from './Updates.jsx';
 import { getLocale, t } from './i18n.js';
+import { useUpdateInteraction } from './update-interaction.js';
 import './settings-layout.css';
 
 const api = window.carrot;
@@ -79,6 +80,7 @@ export default function SettingsPage({
     Object.entries(draft).filter(([key, value]) => value !== data.settings[key])
   );
   const changed = Object.keys(changes).length > 0;
+  useUpdateInteraction(changed || busy);
   const maxMemory = Math.max(
     data.settings.memory,
     Math.min(16384, Math.floor(data.totalMemory / 1024) * 1024)
