@@ -1,6 +1,6 @@
 # CarrotClientLauncher
 
-Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.0.6**.
+Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.0.7**.
 
 ## Öffnen
 
@@ -33,6 +33,10 @@ Das Fenster passt beim Öffnen in den verfügbaren Bildschirmbereich. In kleiner
 - Automatische Backups vor Mod- und Versionsänderungen, manuelle Sicherungen und Wiederherstellung mit zusätzlichem Rettungsbackup.
 - Verständliche Absturzhinweise und bereinigter Diagnoseexport ohne automatischen Upload.
 - Eigene Spielordner, gespeicherte Spielzeit, Spielprotokolle und Archivieren von Instanzen mit Erhalt der Welten.
+
+## Startseite und Bibliothek
+
+Die Startseite bietet direkten Zugriff auf die zuletzt gespielte Instanz und auf Mods, Modpacks und Ressourcenpakete. In der Bibliothek lassen sich Favoriten und Modpacks mit einem Loaderfilter kombinieren. Die Suche findet Namen, Spielversionen und Loader. Ein Klick auf eine Instanz öffnet ihre Verwaltung. Archivieren steht dort unter **Einstellungen**.
 
 ## Profile, Mods und Sicherungen
 

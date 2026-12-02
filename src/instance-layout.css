@@ -1,0 +1,366 @@
+.instance-page.instance-workspace {
+  container-type: inline-size;
+}
+
+.instance-workspace .instance-back {
+  min-height: 28px;
+  margin-bottom: 12px;
+}
+
+.instance-workspace .instance-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.instance-workspace .instance-heading-bar {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px 24px;
+  min-height: 132px;
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.instance-workspace .instance-heading-bar::before,
+.instance-banner-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.instance-banner-image {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 62%;
+}
+
+.instance-workspace .instance-heading-bar::before {
+  z-index: -1;
+  content: '';
+  background: linear-gradient(90deg, var(--panel) 8%, #1a211cf5 33%, #12171483 100%);
+}
+
+.instance-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.instance-workspace .instance-heading-image {
+  width: 64px;
+  height: 64px;
+}
+
+.instance-workspace .instance-heading-copy h1 {
+  margin: 0;
+  font-size: clamp(24px, 3cqi, 32px);
+  line-height: 1.15;
+}
+
+.instance-workspace .instance-meta {
+  gap: 6px 12px;
+  margin-top: 9px;
+  color: #cad7c1;
+}
+
+.instance-workspace .instance-description {
+  margin: 8px 0 0;
+  color: #c4cfbc;
+  line-height: 1.55;
+}
+
+.instance-header-controls {
+  display: grid;
+  justify-items: end;
+  gap: 9px;
+  min-width: 0;
+}
+
+.instance-game-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 11px;
+  color: #cad7c1;
+}
+
+.instance-game-state i {
+  flex-shrink: 0;
+}
+
+.instance-workspace .instance-primary-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: 6px;
+}
+
+.instance-workspace .instance-primary-actions .instance-quick-action {
+  width: 42px;
+  min-width: 42px;
+  padding: 0;
+  justify-content: center;
+}
+
+.instance-quick-action[aria-pressed="true"] {
+  color: var(--orange);
+}
+
+.instance-page.instance-workspace .workspace-tabs {
+  top: 0;
+  gap: 5px;
+  margin: 14px 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  scrollbar-width: thin;
+}
+
+.instance-page.instance-workspace .workspace-tabs > button {
+  flex: 0 0 auto;
+  min-height: 39px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.instance-page.instance-workspace .workspace-tabs > button:hover {
+  color: #e4e9e2;
+}
+
+.instance-page.instance-workspace .workspace-tabs > button.active {
+  color: #f4bd8d;
+  background: #35412c;
+  border-color: #536344;
+}
+
+.instance-workspace .tool-panel {
+  min-height: 0;
+}
+
+.instance-content-controls {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.instance-content-toolbar,
+.instance-content-filters,
+.instance-content-selects,
+.instance-content-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.instance-content-toolbar {
+  justify-content: space-between;
+}
+
+.instance-content-filters .search-field {
+  flex: 1 1 200px;
+  max-width: none;
+  height: 42px;
+}
+
+.instance-content-selects select {
+  max-width: 100%;
+  min-height: 42px;
+  font-size: 12px;
+}
+
+.instance-workspace .runtime-content-note {
+  margin: 10px 0 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.instance-workspace .content-summary {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 36px;
+  margin: 8px 0;
+}
+
+.instance-workspace .content-summary > div {
+  margin-left: auto;
+}
+
+.instance-workspace .content-row,
+.instance-workspace .content-table-head {
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 24%) 120px;
+  padding: 8px 14px;
+  gap: 10px;
+}
+
+.instance-workspace .content-row {
+  min-height: 64px;
+}
+
+.instance-workspace .content-file-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.instance-workspace .content-version small {
+  margin-top: 3px;
+}
+
+.instance-workspace .disabled-content .content-name,
+.instance-workspace .disabled-content .content-version {
+  opacity: .8;
+}
+
+.instance-workspace .content-empty {
+  min-height: 160px;
+  margin: 0;
+  padding: 25px 20px;
+  gap: 9px;
+}
+
+.instance-workspace .instance-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) minmax(0, 3fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.instance-workspace .instance-settings-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+}
+
+.instance-settings-card h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.instance-workspace .instance-settings-card .loader-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+}
+
+.instance-artwork {
+  position: relative;
+  margin-top: 16px;
+}
+
+.instance-artwork-cover {
+  display: block;
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.instance-artwork-icon {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--panel);
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.instance-storage,
+.instance-backup-actions,
+.instance-diagnostics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.instance-storage {
+  grid-column: 1 / -1;
+}
+
+.instance-workspace .instance-storage p,
+.instance-workspace .instance-backup-actions p {
+  margin-bottom: 0;
+}
+
+.instance-backup-actions > p {
+  flex: 1 1 200px;
+}
+
+.instance-workspace .instance-backups .mod-row {
+  flex-wrap: wrap;
+  min-height: 56px;
+}
+
+.instance-workspace .instance-backups .mod-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.instance-workspace .log-preview {
+  max-width: 100%;
+  overflow: auto;
+}
+
+@container (max-width: 740px) {
+  .instance-workspace .instance-heading-bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .instance-header-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .instance-workspace .instance-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 540px) {
+  .instance-page.instance-workspace .workspace-tabs {
+    position: static;
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+
+  .instance-workspace .content-row,
+  .instance-workspace .content-table-head {
+    grid-template-columns: minmax(0, 1fr) minmax(64px, 21%) 108px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .instance-workspace .content-actions {
+    gap: 5px;
+  }
+
+  .instance-workspace .content-file-icon {
+    display: none;
+  }
+}

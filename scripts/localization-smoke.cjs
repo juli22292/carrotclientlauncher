@@ -5,7 +5,8 @@ async function launch(root){return electron.launch({args:process.env.CARROT_TEST
 async function main(){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'carrot-bilingual-ui-')),store=await new Store(root).init();
  const instance=await store.create({name:'Startseite',version:'1.21.1',loader:'fabric',loaderVersion:'0.16.10'});
- await store.create({name:'Ein sehr langer Instanzname mit Freunden',version:'1.21.1',loader:'vanilla'});
+ await store.update(instance.id,{favorite:true});
+ await store.create({name:'Ein sehr langer Instanzname mit Freunden',version:'1.21.1',loader:'vanilla',modpack:{title:'Example Pack'}});
  const game=store.directory(instance.id);await fs.mkdir(path.join(game,'mods'),{recursive:true});
  const mod=new AdmZip();mod.addFile('fabric.mod.json',Buffer.from('{"id":"local","name":"Original Mod Name","version":"1.0"}'));mod.writeZip(path.join(game,'mods','original.jar'));
  await fs.mkdir(path.join(game,'saves','World'),{recursive:true});await fs.writeFile(path.join(game,'saves','World','level.dat'),'preserved-world');
@@ -31,11 +32,28 @@ async function main(){
   await page.getByLabel('Sprache auswählen',{exact:true}).selectOption('en');
   await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();await page.waitForFunction(async()=>(await window.carrot.getData()).settings.language==='en');
   await expect(page.locator('.breadcrumb')).toContainText('Home');
+  await page.locator('.sidebar nav').getByRole('button',{name:'Library',exact:true}).click();
+  await page.getByRole('button',{name:'Favorites',exact:true}).click();
+  await expect(page.locator('.library-card')).toHaveCount(1);
+  await page.getByLabel('Filter modloaders').selectOption('vanilla');
+  await expect(page.getByRole('heading',{name:'No instance found'})).toBeVisible();
+  await page.getByRole('button',{name:'Reset filters',exact:true}).click();
+  await page.getByRole('button',{name:'Modpacks',exact:true}).click();
+  await expect(page.locator('.library-card')).toHaveCount(1);
+  await page.getByRole('button',{name:'List view',exact:true}).click();
+  await expect(page.locator('.library-card.list-card')).toHaveCount(1);
+  await noOverflow();
+  await page.locator('.sidebar nav').getByRole('button',{name:'Home',exact:true}).click();
+  await page.getByRole('button',{name:'Browse modpacks',exact:true}).click();
+  await expect(page.getByRole('tab',{name:'Modpacks',exact:true})).toHaveAttribute('aria-selected','true');
+  await page.getByRole('textbox',{name:'Search Modrinth'}).fill('global query');
+  await page.locator('.sidebar nav').getByRole('button',{name:'Home',exact:true}).click();
   await page.getByRole('button',{name:'Manage Startseite',exact:true}).click();await expect(page.getByRole('heading',{name:'Startseite.'})).toBeVisible();await expect(page.getByRole('table',{name:'Installed content'})).toBeVisible();await expect(page.getByText('Original Mod Name',{exact:true})).toBeVisible();
   await page.getByRole('tab',{name:'Settings',exact:true}).click();await expect(page.getByLabel('Loader version',{exact:true})).toBeVisible();await expect(page.getByText('Lightweight and versatile.')).toBeVisible();
   await page.getByRole('tab',{name:'Errors & logs',exact:true}).click();await expect(page.getByRole('heading',{name:'No game log yet'})).toBeVisible();
   await page.getByRole('tab',{name:'Content',exact:true}).click();await page.getByRole('button',{name:'Discover content',exact:true}).click();
   await expect(page.getByLabel('Active target instance')).toContainText('Startseite');await expect(page.getByRole('heading',{name:'Original Project Title'})).toBeVisible();assert.equal(await page.getByRole('tab',{name:'Modpacks',exact:true}).count(),0);
+  await expect(page.getByRole('textbox',{name:'Search Modrinth'})).toHaveValue('');
   await page.getByRole('button',{name:'Show results as grid'}).click();await noOverflow();await page.getByRole('button',{name:'Show results as list'}).click();
   for(const locale of ['de','en']){
    await page.locator('.language-switch select').selectOption(locale);await expect(page.locator('html')).toHaveAttribute('lang',locale);
@@ -52,7 +70,7 @@ async function main(){
   await page.getByRole('tab',{name:'Mods',exact:true}).focus();await page.keyboard.press('End');await expect(page.getByRole('tab',{name:'Shaders',exact:true})).toHaveAttribute('aria-selected','true');await page.keyboard.press('Home');
   await page.getByRole('heading',{name:'Original Project Title'}).click();const install=page.getByRole('dialog',{name:'Add content'});await expect(install.getByLabel('Fixed target instance')).toContainText('Startseite');assert.equal(await install.getByLabel('Target instance',{exact:true}).count(),0);await expect(install.getByRole('button',{name:'Install now'})).toBeEnabled();await install.getByRole('button',{name:'Cancel',exact:true}).click();
   await app.evaluate(()=>globalThis.languageSearchFailure=true);await page.getByRole('textbox',{name:'Search Modrinth'}).fill('failure');await expect(page.getByRole('heading',{name:'Modrinth is currently unavailable'})).toBeVisible();await expect(page.locator('.content-empty p')).toContainText('This download address is not allowed.');await app.evaluate(()=>globalThis.languageSearchFailure=false);await page.getByRole('button',{name:'Try again',exact:true}).click();await page.getByRole('heading',{name:'Original Project Title'}).waitFor();
-  await page.locator('.sidebar nav').getByRole('button',{name:'Discover',exact:true}).click();await page.getByRole('tab',{name:'Modpacks',exact:true}).click();await page.getByRole('heading',{name:'Original Pack Title'}).click();const pack=page.getByRole('dialog',{name:'Create modpack'});await expect(pack.getByLabel('Modpack version',{exact:true})).toBeVisible();assert.equal(await pack.getByLabel('Target instance',{exact:true}).count(),0);await pack.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.locator('.sidebar nav').getByRole('button',{name:'Discover',exact:true}).click();await expect(page.getByRole('textbox',{name:'Search Modrinth'})).toHaveValue('global query');await expect(page.getByRole('tab',{name:'Modpacks',exact:true})).toHaveAttribute('aria-selected','true');await page.getByRole('heading',{name:'Original Pack Title'}).click();const pack=page.getByRole('dialog',{name:'Create modpack'});await expect(pack.getByLabel('Modpack version',{exact:true})).toBeVisible();assert.equal(await pack.getByLabel('Target instance',{exact:true}).count(),0);await pack.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.locator('.sidebar-bottom').getByRole('button',{name:'Settings',exact:true}).click();await expect(page.getByRole('heading',{name:'Language & interface'})).toBeVisible();await expect(page.getByText('Your launcher is up to date.')).toHaveCount(0);await page.getByRole('button',{name:'Choose profile',exact:true}).click();const account=page.getByRole('dialog',{name:'Welcome to CarrotClient'});await account.getByRole('tab',{name:'Cracked / Offline'}).click();await expect(account.getByLabel('Offline player name')).toBeVisible();await resize(900,650);await account.getByRole('button',{name:'Use offline profile'}).scrollIntoViewIfNeeded();assert((await account.getByRole('button',{name:'Use offline profile'}).boundingBox()).y<650);await account.locator('.modal-body').evaluate(e=>{e.scrollTop=e.scrollHeight});await dialogFits();await page.screenshot({path:'test-results/interface-account-en.png'});await account.getByRole('button',{name:'Close',exact:true}).last().click();
   await page.locator('.sidebar nav').getByRole('button',{name:'Home',exact:true}).click();await page.getByRole('button',{name:'New instance',exact:true}).click();const create=page.getByRole('dialog',{name:'Create new instance'});await expect(create.getByPlaceholder('For example: My Survival World')).toBeVisible();await create.getByRole('button',{name:'Create instance',exact:true}).scrollIntoViewIfNeeded();await create.locator('.modal-body').evaluate(e=>{e.scrollTop=e.scrollHeight});assert(await create.locator('.modal-body').evaluate(e=>e.scrollTop>0),'Dialog content cannot be scrolled');await expect(create.locator('.loader-grid>button').last()).toBeInViewport();await dialogFits();assert(await create.locator('.loader-grid').evaluate(e=>{const cols=getComputedStyle(e).gridTemplateColumns.split(' ').map(parseFloat);return[...e.children].every(b=>Math.abs(b.getBoundingClientRect().width-cols[0])<2)}),'Loader cards do not fill their grid columns');await page.screenshot({path:'test-results/interface-create-en.png'});await create.getByRole('button',{name:'Cancel',exact:true}).click();
   await app.evaluate(({ipcMain})=>{ipcMain.removeHandler('carrot:scanImports');ipcMain.handle('carrot:scanImports',()=>({profiles:[],errors:['Modrinth: Die Profildatei ist zu groß.']}));});await page.getByRole('button',{name:'Import profiles',exact:true}).click();const imports=page.getByRole('dialog',{name:'Import profiles'});await expect(imports.getByText('Copy game profiles or import a Modrinth modpack.')).toBeVisible();await expect(imports.locator('.form-error')).toContainText('Modrinth: The profile file is too large.');await imports.getByRole('button',{name:'Close',exact:true}).last().click();

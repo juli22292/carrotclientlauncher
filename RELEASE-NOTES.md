@@ -1,24 +1,15 @@
-## CarrotClientLauncher 0.0.6
+## CarrotClientLauncher 0.0.7
 
-Die Oberfläche wurde überarbeitet und lässt sich jetzt vollständig zwischen Deutsch und Englisch umschalten. Die Auswahl steht oben rechts sowie in den Einstellungen und wird für den nächsten Start gespeichert.
+Die Startseite zeigt das zuletzt gespielte Profil mit direktem Zugriff auf Spielen und Instanzverwaltung. Von dort aus kannst du auch sofort nach Mods, Modpacks und Ressourcenpaketen suchen.
 
-- **Einheitliche Darstellung:** Überarbeitete Tabs, Suchfelder, Abstände und Schriftgrößen in Bibliothek, Instanzen und Entdecken. Eingabefelder teilen sich den verfügbaren Platz korrekt mit Symbolen und Schaltflächen.
-- **Loader-Kacheln korrigiert:** Eine alte Breitenvorgabe wurde entfernt. Die Kacheln füllen ihre Rasterspalten und ordnen sich bei wenig Platz passend an.
-- **Übersichtliche Dialoge:** Titel und Aktionsknöpfe bleiben sichtbar; lange Inhalte haben einen eigenen scrollbaren Bereich. Formulare und Tastaturbedienung funktionieren weiterhin.
-- **Kleine Fenster:** Das Startfenster berücksichtigt den verfügbaren Bildschirmbereich. Bei schmaleren Fenstern wird die Navigation zur Symbolleiste mit Beschriftungen beim Darüberfahren.
-- **Deutsch und Englisch:** Navigation, Einstellungen, Profilwahl, Anmeldedialoge, Import, Installationen, Sicherungen, Hinweise, Update-Anzeigen, launcher-eigene Fehlermeldungen und Dateidialogtitel sind übersetzt. Zahlen und Datumsangaben folgen der Sprache.
-- **Discord und Diagnose:** Die Discord-Aktivität und launcher-eigene Diagnosehinweise verwenden ebenfalls die ausgewählte Sprache.
-- **Entdecken:** Klar erkennbare Auswahl des Inhaltstyps, getrenntes Suchfeld, beschriftete Kategorien und Bedienung der Tabs mit Pfeiltasten, Pos1 und Ende.
-- **Bestehende Abläufe erhalten:** Innerhalb einer Instanz bleibt das Installationsziel fest. Neue Modpacks erhalten eine eigene Instanz. Ressourcenpakete und Shader können weiterhin bei laufendem Spiel hinzugefügt werden; Mods benötigen ein beendetes Spiel.
+- In der Bibliothek lassen sich Favoriten und Modpacks mit einem Loaderfilter kombinieren. Du kannst nach Namen, Spielversionen oder Loadern suchen und zwischen Kacheln und Liste wechseln.
+- In der Instanzverwaltung sind Spielen, Favoriten, Spielordner und Installation im Kopfbereich erreichbar. Inhaltsfilter, Dateisuche und Aktionen stehen beieinander. Archivieren findest du in den Instanzeinstellungen.
+- In Entdecken teilen sich Inhaltstypen, Suche, Zielinstanz und Filter einen Bereich. Die Ergebnisse nutzen die volle Breite. Die globale Suche und die Suche innerhalb einer Instanz behalten ihre jeweiligen Filter.
+- Die Launcher-Einstellungen haben eine Bereichsnavigation. Speichern und Verwerfen bleiben beim Scrollen erreichbar. Der Update-Hinweis springt direkt zu den Launcher-Updates.
+- Die Downloadseite zeigt laufende Vorgänge vor dem Verlauf.
 
-### Prüfung
+### Installation
 
-73 automatisierte Tests prüfen unter anderem Sprachspeicherung und Migration, Platzhalter in allen Übersetzungen, Discord, Diagnoseexport, Profile, Installationen und Sicherungen. Native Oberflächentests prüfen beide Sprachen, Dialoge, Tastaturbedienung, unveränderte Profilnamen, Fehlerantworten und Fensterbreiten von 900 bis 1440 Pixeln. Installer, portable EXE und Update-Dateien werden vor der Veröffentlichung zusätzlich geprüft.
+Windows-Setup: carrotclientlaunchersetup.exe. Portable Version: carrotclientlauncher.exe.
 
-### Windows-Dateien
-
-carrotclientlaunchersetup.exe installiert weiterhin nach CarrotClientLauncherApp. Die Anwendung und die portable EXE heißen carrotclientlauncher.exe. Herunterladen und Installieren von Launcher-Updates bleiben getrennte Schritte.
-
-Instanznamen, Dateinamen, Mod-/Modpacktitel und Beschreibungen der Community bleiben in ihrer Originalfassung. Die Sprache systemeigener Windows-Bedienelemente richtet sich nach Windows.
-
-Die Prüfungen verwenden getrennte Datenordner und kontrollierte Anmelde- und Spielzustände. Ein echter Spielstart mit einem lizenzierten Microsoft-Konto ist davon getrennt.
+Die Oberfläche ist auf Deutsch und Englisch verfügbar. Es wurden 73 automatisierte Tests sowie native Oberflächentests für Sprachwechsel, Import, Inhaltsinstallation, Sicherungen und das Update-Menü ausgeführt.

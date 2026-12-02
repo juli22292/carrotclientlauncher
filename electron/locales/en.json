@@ -748,5 +748,22 @@
   "1 Projekt": "1 project",
   "Deutsch": "Deutsch",
   "English": "English",
-  "Downloads": "Downloads"
+  "Downloads": "Downloads",
+  "Favorit": "Favorite",
+  "Modpack": "Modpack",
+  "Mods entdecken": "Browse mods",
+  "Modpacks entdecken": "Browse modpacks",
+  "Instanz öffnen": "Open instance",
+  "Instanzen filtern": "Filter instances",
+  "Name, Minecraft-Version oder Loader …": "Name, Minecraft version or loader …",
+  "Alle Modloader": "All modloaders",
+  "Instanzen sortieren": "Sort instances",
+  "Zuletzt verwendet": "Recently used",
+  "Keine Downloads vorhanden": "No downloads yet",
+  "Laufende Vorgänge": "In progress",
+  "Verlauf": "History",
+  "Microsoft-Konto": "Microsoft account",
+  "Einstellungsbereiche": "Settings sections",
+  "Verwerfen": "Discard changes",
+  "Die Datei wird aus dieser Instanz entfernt. Bei aktivierten automatischen Backups wird vorher eine Sicherung erstellt.": "The file will be removed from this instance. If automatic backups are enabled, a backup is created first."
 }

@@ -102,6 +102,7 @@ async function main() {
     await page.getByRole('button',{name:'Schließen',exact:true}).click();
     await page.getByRole('button',{name:'Bibliothek',exact:false}).first().click();
     await page.getByRole('button',{name:'Meine Karottenwelt verwalten'}).click();
+    await page.getByRole('tab',{name:'Einstellungen',exact:true}).click();
     await page.getByRole('button',{name:'Instanz archivieren',exact:true}).click();
     await page.getByRole('dialog',{name:'Instanz archivieren?'}).getByRole('button',{name:'Archivieren',exact:true}).click();
     await page.getByRole('heading',{name:'Noch keine Instanz vorhanden'}).waitFor();
