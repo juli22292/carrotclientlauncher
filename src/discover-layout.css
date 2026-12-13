@@ -30,9 +30,9 @@
   display: grid;
   gap: 16px;
   padding: 14px 18px 16px;
-  border: 1px solid #354331;
+  border: 1px solid #242845;
   border-radius: 10px;
-  background: #19231b;
+  background: #121424;
 }
 
 .discover-workbench .discover-controls .discover-tabs {
@@ -51,9 +51,9 @@
 }
 
 .discover-workbench .discover-controls .discover-tabs > button.active {
-  color: #f4bd8d;
-  background: #35412c;
-  border-color: #536344;
+  color: #ffb082;
+  background: #1f2443;
+  border-color: #3d436a;
 }
 
 .discover-search-row {
@@ -76,7 +76,7 @@
   min-width: 170px;
   gap: 9px;
   padding: 5px 10px 5px 6px;
-  border: 1px solid #3b493a;
+  border: 1px solid #35384e;
   border-radius: 7px;
 }
 
@@ -93,7 +93,7 @@
 
 .discover-workbench .discover-destination > svg {
   flex-shrink: 0;
-  color: #a3b298;
+  color: #989bb2;
 }
 
 .discover-workbench .discover-destination strong {
@@ -114,7 +114,7 @@
   min-width: 0;
   max-width: 100%;
   font-size: 12px;
-  color: #aab8a2;
+  color: #a2a5b8;
 }
 
 .discover-target-picker label > select {
@@ -128,7 +128,7 @@
   align-self: center;
   gap: 8px;
   margin: 0;
-  color: #b6c8a9;
+  color: #a9adc8;
   font-size: 12px;
 }
 
@@ -153,7 +153,7 @@
 .discover-workbench .results-heading {
   min-height: 18px;
   margin-bottom: 9px;
-  color: #aab8a2;
+  color: #a2a5b8;
   font-size: 12px;
 }
 

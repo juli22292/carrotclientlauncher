@@ -11,4 +11,5 @@ import App from './App.jsx';
 import './style.css';
 import './workspace.css';
 import './interface.css';
+import './theme.css';
 createRoot(document.getElementById('root')).render(<App />);

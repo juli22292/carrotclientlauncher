@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ArrowRight, CheckCircle2, CircleAlert, Clock3, Compass, Download,
+  ArrowRight, Check, CheckCircle2, ChevronUp, Sparkles, WandSparkles, CircleAlert, Clock3, Compass, Download,
   Grid2X2, Layers3, Library, List, LoaderCircle, LogIn, Package,
   Play, Plus, Search, Settings2, Star, X
 } from 'lucide-react';
@@ -76,8 +76,39 @@ function InstanceCards({ entries, status, pending, activeJob, account, list, onO
   </div>;
 }
 
-export function HomePage({ instances, recent, onCreate, onImport, onLibrary, onDiscover, ...cards }) {
-  const featured = recent || instances[0];
+const featureChips = ['Fullbright', 'Sättigungsanzeige', 'Zoom', 'FPS-Anzeige', 'Rüstungsanzeige', 'Tastenanzeige'];
+
+function InstancePicker({ instances, selected, onSelect }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const close = event => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const key = event => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return <div className="cc-picker" ref={ref}>
+    <button className="cc-picker-button" aria-haspopup="listbox" aria-expanded={open} aria-label={t('Instanz auswählen')} onClick={() => setOpen(value => !value)}>
+      <InstanceImage instance={selected} className="instance-thumbnail" />
+      <span><strong title={selected.name}>{selected.name}</strong><small>{selected.version} · {loaderName(selected.loader)}</small></span>
+      <ChevronUp size={16} className={open ? '' : 'flipped'} />
+    </button>
+    {open && <div className="cc-picker-list" role="listbox" aria-label={t('Instanz auswählen')}>
+      {instances.map(item => <button key={item.id} role="option" aria-selected={item.id === selected.id}
+        className={item.id === selected.id ? 'selected' : ''} onClick={() => { onSelect(item.id); setOpen(false); }}>
+        <InstanceImage instance={item} className="instance-thumbnail" />
+        <span><strong>{item.name}</strong><small>{item.version} · {loaderName(item.loader)}</small></span>
+        {item.id === selected.id && <Check size={15} />}
+      </button>)}
+    </div>}
+  </div>;
+}
+
+export function HomePage({ instances, recent, onCreate, onImport, onLibrary, onDiscover, onClientMods, ...cards }) {
+  const [selectedId, setSelectedId] = React.useState(() => (recent || instances[0])?.id);
+  const featured = instances.find(item => item.id === selectedId) || recent || instances[0];
   const running = featured && cards.status.running.includes(featured.id);
   const busy = cards.pending || cards.activeJob;
   const shortcuts = [
@@ -85,38 +116,40 @@ export function HomePage({ instances, recent, onCreate, onImport, onLibrary, onD
     { type: 'modpack', label: 'Modpacks entdecken', icon: Layers3 },
     { type: 'resourcepack', label: 'Ressourcenpakete', icon: Package }
   ];
-  return <section className="launcher-page home-page">
-    <PageHeader title="Schön, dass du da bist"><InstanceActions onCreate={onCreate} onImport={onImport} /></PageHeader>
-    <section className="home-feature hero">
+  return <section className="launcher-page home-page cc-home">
+    <section className="cc-hero">
       <img className="hero-landscape" src="./home-landscape.png" alt="" />
-      <div className="hero-copy">
+      <div className="cc-hero-shade" />
+      <div className="cc-hero-copy">
+        <span className="cc-chip"><Sparkles size={13} />{t('Minecraft: Java Edition · CarrotClient')}</span>
+        <h1>{t('Schön, dass du da bist')}<span className="heading-dot">.</span></h1>
+        <p>{t('Deine Welten, deine Mods und eigene Client-Features mit einem Klick.')}</p>
+      </div>
+      <div className="cc-play-dock">
         {featured ? <>
-          <span className="home-feature-meta">{recent ? t('ZULETZT GESPIELT') : 'Minecraft: Java Edition'}</span>
-          <h2 title={featured.name}>{featured.name}</h2>
-          <p>Minecraft {featured.version} · {loaderName(featured.loader)}{running && ` · ${t('Minecraft läuft')}`}</p>
-          <div className="home-feature-actions">
-            {!running && <button className="button primary" disabled={!!busy} onClick={() => cards.onPlay(featured)}>
-              {cards.pending === featured.id ? <LoaderCircle size={17} className="spin" /> : <Play size={17} />}
-              {cards.account ? t('Spielen') : t('Profil wählen')}
-            </button>}
-            <button className={`button ${running ? 'primary' : 'secondary'}`} onClick={() => cards.onOpen(featured)}><Settings2 size={17} />{t('Instanz öffnen')}</button>
-          </div>
+          <InstancePicker instances={instances} selected={featured} onSelect={setSelectedId} />
+          <button className="cc-play" disabled={!!busy || running} onClick={() => cards.onPlay(featured)}
+            aria-label={t('{0} starten', { 0: featured.name })}>
+            {cards.pending === featured.id ? <LoaderCircle size={22} className="spin" /> : cards.account ? <Play size={22} fill="currentColor" /> : <LogIn size={22} />}
+            <span>{running ? t('Läuft') : cards.account ? t('Spielen') : t('Anmelden')}</span>
+          </button>
+          <button className="cc-dock-icon" onClick={() => cards.onOpen(featured)} title={t('Instanz öffnen')} aria-label={t('Instanz öffnen')}><Settings2 size={19} /></button>
         </> : <>
-          <h2>{t('Dein erstes Spielprofil')}</h2>
-          <p>{t('Wähle einen Namen, eine Minecraft-Version und bei Bedarf einen Modloader.')}</p>
-          <button className="button primary" onClick={onCreate}><Plus size={18} />{t('Erste Instanz erstellen')}</button>
+          <button className="cc-play wide" onClick={onCreate}><Plus size={22} /><span>{t('Erste Instanz erstellen')}</span></button>
+          <button className="button secondary" onClick={onImport}><Download size={16} />{t('Profile importieren')}</button>
         </>}
       </div>
     </section>
-    <div className={`home-after-hero ${instances.length ? 'with-library' : ''}`}>
-      {instances.length > 0 && <section className="home-library">
-        <div className="section-heading">
-          <h2>{t('Deine Instanzen')}</h2>
-          <button className="text-button" onClick={onLibrary}>{t('Zur Bibliothek')}<ArrowRight size={16} /></button>
+    <div className="cc-home-grid">
+      <section className="cc-panel cc-mods-promo">
+        <div className="cc-panel-head">
+          <span className="cc-icon-badge"><WandSparkles size={19} /></span>
+          <div><h2>{t('CarrotClient-Mods')}</h2><p>{t('Eigene Mods für Fabric. Im Spiel öffnet Rechtsshift das Menü.')}</p></div>
         </div>
-        <InstanceCards entries={instances.slice(0, 3)} {...cards} />
-      </section>}
-      <section className="home-discovery">
+        <div className="cc-feature-chips">{featureChips.map(name => <span key={name}>{t(name)}</span>)}</div>
+        <button className="button primary compact" onClick={onClientMods}><WandSparkles size={16} />{t('Client-Mods öffnen')}</button>
+      </section>
+      <section className="cc-panel cc-quick">
         <div className="section-heading"><h2>{t('Inhalte entdecken')}</h2></div>
         <div className="home-shortcuts">
           {shortcuts.map(({ type, label, icon: Icon }) => <button key={type} onClick={() => onDiscover(type)}>
@@ -125,6 +158,17 @@ export function HomePage({ instances, recent, onCreate, onImport, onLibrary, onD
         </div>
       </section>
     </div>
+    {instances.length > 0 && <section className="home-library cc-home-library">
+      <div className="section-heading">
+        <h2>{t('Deine Instanzen')}</h2>
+        <div className="cc-heading-actions">
+          <button className="text-button" onClick={onImport}><Download size={15} />{t('Profile importieren')}</button>
+          <button className="text-button" onClick={onCreate}><Plus size={15} />{t('Neue Instanz')}</button>
+          <button className="text-button" onClick={onLibrary}>{t('Zur Bibliothek')}<ArrowRight size={16} /></button>
+        </div>
+      </div>
+      <InstanceCards entries={instances.slice(0, 4)} {...cards} />
+    </section>}
   </section>;
 }
 

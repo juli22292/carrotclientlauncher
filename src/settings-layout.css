@@ -70,8 +70,8 @@
 
 .settings-index > button:hover,
 .settings-index > button:focus-visible {
-  background: #243126;
-  color: #e4e9e2;
+  background: #1a1e32;
+  color: #e2e3e9;
 }
 
 .settings-workspace .settings-content {
@@ -97,14 +97,14 @@
 }
 
 .settings-anchor:focus-visible .settings-section {
-  border-color: #536344;
+  border-color: #3d436a;
 }
 
 .settings-anchor .settings-section-title {
   align-items: flex-start;
   padding: 15px 20px;
   border-color: var(--border);
-  background: #1e2b1c;
+  background: #13172d;
 }
 
 .settings-anchor .settings-section-title h2 {
