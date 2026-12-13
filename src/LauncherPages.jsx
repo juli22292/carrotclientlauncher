@@ -1,11 +1,12 @@
 import React from 'react';
 import {
-  ArrowRight, Check, CheckCircle2, ChevronUp, Sparkles, WandSparkles, CircleAlert, Clock3, Compass, Download,
+  ArrowRight, Check, CheckCircle2, ChevronDown, ChevronUp, Sparkles, WandSparkles, CircleAlert, Clock3, Compass, Download,
   Grid2X2, Layers3, Library, List, LoaderCircle, LogIn, Package,
   Play, Plus, Search, Settings2, Star, X
 } from 'lucide-react';
 import { getLocale, t } from './i18n.js';
 import { loaders, loaderName } from './loaders.js';
+import { PixelCarrot } from './Pixel.jsx';
 import './launcher-layout.css';
 
 export function InstanceImage({ className = '', instance }) {
@@ -76,106 +77,81 @@ function InstanceCards({ entries, status, pending, activeJob, account, list, onO
   </div>;
 }
 
-const featureChips = ['Fullbright', 'Sättigungsanzeige', 'Zoom', 'FPS-Anzeige', 'Rüstungsanzeige', 'Tastenanzeige'];
+function duration(playtime = 0) {
+  if (playtime < 60) return t('Nie gespielt');
+  if (playtime < 3600) return t('{0} Min. gespielt', { 0: Math.floor(playtime / 60) });
+  return t('{0} Std. gespielt', { 0: Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(playtime / 3600) });
+}
 
-function InstancePicker({ instances, selected, onSelect }) {
+export function HomePage({ instances, recent, onCreate, onImport, ...cards }) {
+  const [selectedId, setSelectedId] = React.useState(() => (recent || instances[0])?.id);
   const [open, setOpen] = React.useState(false);
-  const ref = React.useRef(null);
+  const picker = React.useRef(null);
+  const featured = instances.find(item => item.id === selectedId) || recent || instances[0];
+  const running = featured && cards.status.running.includes(featured.id);
+  const busy = cards.pending || cards.activeJob;
   React.useEffect(() => {
     if (!open) return;
-    const close = event => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const close = event => { if (!picker.current?.contains(event.target)) setOpen(false); };
     const key = event => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', key); };
   }, [open]);
-  return <div className="cc-picker" ref={ref}>
-    <button className="cc-picker-button" aria-haspopup="listbox" aria-expanded={open} aria-label={t('Instanz auswählen')} onClick={() => setOpen(value => !value)}>
-      <InstanceImage instance={selected} className="instance-thumbnail" />
-      <span><strong title={selected.name}>{selected.name}</strong><small>{selected.version} · {loaderName(selected.loader)}</small></span>
-      <ChevronUp size={16} className={open ? '' : 'flipped'} />
-    </button>
-    {open && <div className="cc-picker-list" role="listbox" aria-label={t('Instanz auswählen')}>
-      {instances.map(item => <button key={item.id} role="option" aria-selected={item.id === selected.id}
-        className={item.id === selected.id ? 'selected' : ''} onClick={() => { onSelect(item.id); setOpen(false); }}>
-        <InstanceImage instance={item} className="instance-thumbnail" />
-        <span><strong>{item.name}</strong><small>{item.version} · {loaderName(item.loader)}</small></span>
-        {item.id === selected.id && <Check size={15} />}
-      </button>)}
-    </div>}
-  </div>;
+  return <section className="launcher-page play-page">
+    <div className="play-floor" aria-hidden="true" />
+    <h1 className="play-greeting">{t('Schön, dass du da bist')}<span className="heading-dot">.</span></h1>
+    <div className="play-stage">
+      <span className="nametag">{cards.account?.name || t('Nicht angemeldet')}</span>
+      <PixelCarrot size={176} className="play-mascot" />
+      <span className="play-shadow" aria-hidden="true" />
+      {featured ? <div className="launch-split" ref={picker}>
+        <button className="launch-main" disabled={!!busy || running} onClick={() => cards.onPlay(featured)} aria-label={t('{0} spielen', { 0: featured.name })}>
+          {cards.pending === featured.id ? <LoaderCircle size={20} className="spin" /> : null}
+          <span><strong>{running ? t('Läuft') : cards.account ? t('Spielen') : t('Anmelden')}</strong><small>{featured.name} · {featured.version}</small></span>
+        </button>
+        <button className="launch-more" aria-haspopup="listbox" aria-expanded={open} aria-label={t('Instanz auswählen')} onClick={() => setOpen(value => !value)}><ChevronDown size={20} /></button>
+        {open && <div className="launch-list" role="listbox" aria-label={t('Instanz auswählen')}>
+          {instances.map(item => <button key={item.id} role="option" aria-selected={item.id === featured.id} className={item.id === featured.id ? 'selected' : ''}
+            onClick={() => { setSelectedId(item.id); setOpen(false); }}>
+            <InstanceImage instance={item} className="instance-thumbnail" />
+            <span><strong>{item.name}</strong><small>{item.version} · {loaderName(item.loader)}</small></span>
+            {item.id === featured.id && <Check size={15} />}
+          </button>)}
+        </div>}
+      </div> : <div className="launch-split single">
+        <button className="launch-main" onClick={onCreate}><span><strong>{t('Erste Instanz')}</strong><small>{t('Name, Version und Modloader wählen')}</small></span></button>
+      </div>}
+      {featured && <button className="text-button play-manage" onClick={() => cards.onOpen(featured)}><Settings2 size={14} />{t('Instanz verwalten')}</button>}
+    </div>
+  </section>;
 }
 
-export function HomePage({ instances, recent, onCreate, onImport, onLibrary, onDiscover, onClientMods, ...cards }) {
-  const [selectedId, setSelectedId] = React.useState(() => (recent || instances[0])?.id);
-  const featured = instances.find(item => item.id === selectedId) || recent || instances[0];
-  const running = featured && cards.status.running.includes(featured.id);
-  const busy = cards.pending || cards.activeJob;
-  const shortcuts = [
-    { type: 'mod', label: 'Mods entdecken', icon: Compass },
-    { type: 'modpack', label: 'Modpacks entdecken', icon: Layers3 },
-    { type: 'resourcepack', label: 'Ressourcenpakete', icon: Package }
-  ];
-  return <section className="launcher-page home-page cc-home">
-    <section className="cc-hero">
-      <img className="hero-landscape" src="./home-landscape.png" alt="" />
-      <div className="cc-hero-shade" />
-      <div className="cc-hero-copy">
-        <span className="cc-chip"><Sparkles size={13} />{t('Minecraft: Java Edition · CarrotClient')}</span>
-        <h1>{t('Schön, dass du da bist')}<span className="heading-dot">.</span></h1>
-        <p>{t('Deine Welten, deine Mods und eigene Client-Features mit einem Klick.')}</p>
-      </div>
-      <div className="cc-play-dock">
-        {featured ? <>
-          <InstancePicker instances={instances} selected={featured} onSelect={setSelectedId} />
-          <button className="cc-play" disabled={!!busy || running} onClick={() => cards.onPlay(featured)}
-            aria-label={t('{0} starten', { 0: featured.name })}>
-            {cards.pending === featured.id ? <LoaderCircle size={22} className="spin" /> : cards.account ? <Play size={22} fill="currentColor" /> : <LogIn size={22} />}
-            <span>{running ? t('Läuft') : cards.account ? t('Spielen') : t('Anmelden')}</span>
-          </button>
-          <button className="cc-dock-icon" onClick={() => cards.onOpen(featured)} title={t('Instanz öffnen')} aria-label={t('Instanz öffnen')}><Settings2 size={19} /></button>
-        </> : <>
-          <button className="cc-play wide" onClick={onCreate}><Plus size={22} /><span>{t('Erste Instanz erstellen')}</span></button>
-          <button className="button secondary" onClick={onImport}><Download size={16} />{t('Profile importieren')}</button>
-        </>}
-      </div>
-    </section>
-    <div className="cc-home-grid">
-      <section className="cc-panel cc-mods-promo">
-        <div className="cc-panel-head">
-          <span className="cc-icon-badge"><WandSparkles size={19} /></span>
-          <div><h2>{t('CarrotClient-Mods')}</h2><p>{t('Eigene Mods für Fabric. Im Spiel öffnet Rechtsshift das Menü.')}</p></div>
-        </div>
-        <div className="cc-feature-chips">{featureChips.map(name => <span key={name}>{t(name)}</span>)}</div>
-        <button className="button primary compact" onClick={onClientMods}><WandSparkles size={16} />{t('Client-Mods öffnen')}</button>
-      </section>
-      <section className="cc-panel cc-quick">
-        <div className="section-heading"><h2>{t('Inhalte entdecken')}</h2></div>
-        <div className="home-shortcuts">
-          {shortcuts.map(({ type, label, icon: Icon }) => <button key={type} onClick={() => onDiscover(type)}>
-            <Icon size={20} /><span>{t(label)}</span><ArrowRight size={15} />
-          </button>)}
-        </div>
-      </section>
+function ProfileRow({ instance, running, pending, disabled, account, onOpen, onPlay }) {
+  return <article className="profile-row">
+    <button className="profile-icon" onClick={onOpen} aria-label={t('{0} verwalten', { 0: instance.name })}>
+      <InstanceImage instance={instance} className="instance-thumbnail" />
+      {instance.favorite && <Star size={13} fill="currentColor" className="profile-star" aria-label={t('Favorit')} />}
+    </button>
+    <div className="profile-info">
+      <button onClick={onOpen} title={instance.name}><h3>{instance.name}</h3></button>
+      <p><span className={`loader-dot ${instance.loader}`} />{instance.version}<i />{loaderName(instance.loader)}<i />{running ? t('Läuft') : duration(instance.playtime)}
+        {instance.modpack && <><i />{t('Modpack')}</>}</p>
     </div>
-    {instances.length > 0 && <section className="home-library cc-home-library">
-      <div className="section-heading">
-        <h2>{t('Deine Instanzen')}</h2>
-        <div className="cc-heading-actions">
-          <button className="text-button" onClick={onImport}><Download size={15} />{t('Profile importieren')}</button>
-          <button className="text-button" onClick={onCreate}><Plus size={15} />{t('Neue Instanz')}</button>
-          <button className="text-button" onClick={onLibrary}>{t('Zur Bibliothek')}<ArrowRight size={16} /></button>
-        </div>
-      </div>
-      <InstanceCards entries={instances.slice(0, 4)} {...cards} />
-    </section>}
-  </section>;
+    <div className="profile-actions">
+      <button className="pixel-button primary" disabled={disabled || running} onClick={onPlay} aria-label={t('{0} starten', { 0: instance.name })}>
+        {pending ? <LoaderCircle size={14} className="spin" /> : account ? <Play size={13} fill="currentColor" /> : <LogIn size={14} />}{running ? t('Läuft') : account ? t('Spielen') : t('Anmelden')}
+      </button>
+      <button className="pixel-button" onClick={onOpen}><Package size={14} />{t('Mods')}</button>
+      <button className="pixel-button square" onClick={onOpen} aria-label={t('{0}: Optionen', { 0: instance.name })} title={t('Verwalten')}><Settings2 size={15} /></button>
+    </div>
+  </article>;
 }
 
 export function LibraryPage({
   instances, criteria, setCriteria, onCreate, onImport, ...cards
 }) {
-  const { query, group, loader, sort, view } = criteria;
+  const { query, group, loader, sort } = criteria;
   const change = patch => setCriteria(current => ({ ...current, ...patch }));
   const queryText = query.trim().toLocaleLowerCase(getLocale());
   const entries = instances.filter(instance => {
@@ -188,41 +164,30 @@ export function LibraryPage({
   if (sort === 'name') entries.sort((a, b) => a.name.localeCompare(b.name, getLocale()));
   else if (sort === 'new') entries.sort((a, b) => b.createdAt - a.createdAt);
   else entries.sort((a, b) => (b.lastPlayed || b.createdAt) - (a.lastPlayed || a.createdAt));
-  const groups = [
-    ['all', 'Alle Instanzen'],
-    ['favorites', 'Favoriten'],
-    ['modpacks', 'Modpacks']
-  ];
-  return <section className="launcher-page library-page">
-    <PageHeader title="Deine Bibliothek"><InstanceActions onCreate={onCreate} onImport={onImport} /></PageHeader>
-    {!!instances.length && <div className="library-controls">
-      <div className="library-groups" role="group" aria-label={t('Instanzen filtern')}>
-        {groups.map(([id, label]) => <button key={id} onClick={() => change({ group: id })} aria-pressed={group === id}>
-          {t(label)}{group === id && <span>{entries.length}</span>}
-        </button>)}
-      </div>
-      <div className="library-toolbar">
-        <div className="search-field">
-          <Search size={18} />
-          <input aria-label={t('Instanzen suchen')} placeholder={t('Name, Minecraft-Version oder Loader …')} value={query} onChange={event => change({ query: event.target.value })} />
-          {query && <button className="icon-button tiny" onClick={() => change({ query: '' })} aria-label={t('Suche löschen')}><X size={15} /></button>}
-        </div>
-        <select aria-label={t('Modloader filtern')} value={loader} onChange={event => change({ loader: event.target.value })}>
-          <option value="all">{t('Alle Modloader')}</option>
-          {loaders.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+  return <section className="launcher-page library-page profiles-page">
+    <h1 className="sr-only">{t('Deine Bibliothek')}</h1>
+    <div className="profiles-toolbar">
+      <div className="search-field pixel-search">
+        <Search size={16} />
+        <input aria-label={t('Instanzen suchen')} placeholder={t('Profile suchen …')} value={query} onChange={event => change({ query: event.target.value })} />
+        {query && <button className="icon-button tiny" onClick={() => change({ query: '' })} aria-label={t('Suche löschen')}><X size={15} /></button>}
         <select aria-label={t('Instanzen sortieren')} value={sort} onChange={event => change({ sort: event.target.value })}>
           <option value="recent">{t('Zuletzt verwendet')}</option>
           <option value="name">{t('Name A–Z')}</option>
           <option value="new">{t('Neu hinzugefügt')}</option>
         </select>
-        <div className="view-toggle">
-          <button className={view === 'grid' ? 'selected' : ''} aria-label={t('Kachelansicht')} aria-pressed={view === 'grid'} onClick={() => change({ view: 'grid' })}><Grid2X2 size={18} /></button>
-          <button className={view === 'list' ? 'selected' : ''} aria-label={t('Listenansicht')} aria-pressed={view === 'list'} onClick={() => change({ view: 'list' })}><List size={19} /></button>
-        </div>
       </div>
-    </div>}
-    {entries.length ? <InstanceCards entries={entries} list={view === 'list'} {...cards} /> : <Empty
+      <div className="profiles-create">
+        <button className="pixel-button" onClick={onImport}><Download size={14} />{t('Importieren')}</button>
+        <button className="pixel-button primary" onClick={onCreate}><Plus size={15} />{t('Erstellen')}</button>
+      </div>
+    </div>
+    {entries.length ? <div className="profile-list">
+      {entries.map(instance => <ProfileRow key={instance.id} instance={instance}
+        pending={cards.pending === instance.id} running={cards.status.running.includes(instance.id)}
+        disabled={!!cards.pending || !!cards.activeJob} account={cards.account}
+        onOpen={() => cards.onOpen(instance)} onPlay={() => cards.onPlay(instance)} />)}
+    </div> : <Empty
       icon={Library}
       title={instances.length ? 'Keine Instanz gefunden' : 'Noch keine Instanz vorhanden'}
       text={instances.length ? 'Versuche einen anderen Namen oder Modloader.' : 'Erstelle ein Spielprofil oder importiere ein vorhandenes Profil.'}

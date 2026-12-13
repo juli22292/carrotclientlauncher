@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccountModal } from './Account.jsx';
 import { UpdateNotice } from './Updates.jsx';
 import { ImportModal, InstancePage, InstallProjectModal } from './LibraryTools.jsx';
-import { Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Compass, Download, House, Library, LoaderCircle, Minus, Plus, Settings, ShieldCheck, Square, UserRound, WandSparkles, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Compass, Download, House, Library, LoaderCircle, Minus, Plus, Settings, ShieldCheck, Square, UserRound, WandSparkles, X, Play, IdCard, LayoutGrid, Carrot as CarrotIcon, Server } from 'lucide-react';
+import { PixelCarrot, SideColumn } from './Pixel.jsx';
 import ClientModsPage from './ClientMods.jsx';
 import { loaderName } from './loaders.js';
 import LoaderPicker from './LoaderPicker.jsx';
@@ -14,10 +15,10 @@ import { useUpdateInteraction } from './update-interaction.js';
 
 const api = window.carrot;
 const nav = [
-  { id: 'home', name: 'Startseite', icon: House },
-  { id: 'library', name: 'Bibliothek', icon: Library },
-  { id: 'discover', name: 'Entdecken', icon: Compass },
-  { id: 'mods', name: 'Client-Mods', icon: WandSparkles }
+  { id: 'home', name: 'Spielen', icon: Play },
+  { id: 'library', name: 'Profile', icon: IdCard },
+  { id: 'discover', name: 'Mods', icon: LayoutGrid },
+  { id: 'mods', name: 'Client', icon: CarrotIcon }
 ];
 const cleanError = error => error.message.replace(/^Error invoking remote method '[^']+': Error: /, '');
 const Carrot = () => <img src="./carrot.svg" alt="" />;
@@ -216,7 +217,7 @@ export default function App() {
   const cards = { account: data.account, status, pending, activeJob, onOpen: openInstance, onPlay: launch };
   const title = page === 'instance' ? instance?.name || t('Instanz')
     : page === 'settings' ? t('Einstellungen')
-    : page === 'downloads' ? t('Downloads') : t(nav.find(item => item.id === page)?.name);
+    : page === 'downloads' ? t('Downloads') : page === 'mods' ? t('Client-Mods') : t(nav.find(item => item.id === page)?.name);
 
   return <div className="app-shell"
     onDragOver={event => {
@@ -228,58 +229,51 @@ export default function App() {
     onDrop={dropModpack}
   >
     {dragging && <div className="file-drop-overlay"><Download size={38} /><h2>{t('Modpack hier ablegen')}</h2><p>{t('.mrpack-Datei als neue Instanz importieren')}</p></div>}
-    <aside className="sidebar">
-      <div className="brand"><Carrot /><div><strong>carrot<span>client</span></strong><small>MINECRAFT LAUNCHER</small></div></div>
-      <nav aria-label={t('Hauptnavigation')}>
+    <aside className="rail" aria-label={t('Hauptnavigation')}>
+      <button className="rail-logo" onClick={() => navigate('home')} aria-label="CarrotClient" title="CarrotClient"><PixelCarrot size={34} /></button>
+      <nav>
         {nav.map(({ id, name, icon: Icon }) => {
           const current = page === id || (page === 'instance' && id === 'library');
-          return <button key={id} className={`nav-item ${current ? 'active' : ''}`} aria-current={current ? 'page' : undefined}
+          return <button key={id} className={`nav-item rail-item ${current ? 'active' : ''}`} aria-current={current ? 'page' : undefined}
             aria-label={t(name)} title={t(name)} onClick={() => navigate(id)}>
-            <Icon size={19} /><span>{t(name)}</span>{id === 'library' && <small>{instances.length}</small>}
+            <Icon size={22} /><span>{t(name)}</span>
           </button>;
         })}
       </nav>
-      <div className="sidebar-divider" />
-      <div className="sidebar-section-title">
-        <span className="sidebar-title">{t('Deine Instanzen')}</span>
-        <button className="icon-button tiny" aria-label={t('Neue Instanz erstellen')} title={t('Neue Instanz erstellen')} onClick={create}><Plus size={17} /></button>
-      </div>
-      <div className="sidebar-instances">
-        {instances.slice(0, 5).map(item => <button key={item.id} title={item.name} aria-label={item.name}
-          aria-current={page === 'instance' && instanceId === item.id ? 'page' : undefined}
-          className={`sidebar-instance ${page === 'instance' && instanceId === item.id ? 'selected' : ''}`} onClick={() => openInstance(item)}>
-          <InstanceImage instance={item} className="instance-thumbnail" />
-          <span>{item.name}<small>{item.version} · {loaderName(item.loader)}</small></span>
-          {status.running.includes(item.id) && <i className="online-dot" />}
-        </button>)}
-      </div>
-      <div className="sidebar-bottom">
+      <div className="rail-bottom">
         <button title={t('Downloads')} aria-label={t('Downloads')} aria-current={page === 'downloads' ? 'page' : undefined}
-          className={`nav-item ${page === 'downloads' ? 'active' : ''}`} onClick={() => navigate('downloads')}>
-          <Download size={19} /><span>{t('Downloads')}</span>{activeJob && <span className="download-dot" />}
+          className={`nav-item rail-item ${page === 'downloads' ? 'active' : ''}`} onClick={() => navigate('downloads')}>
+          <Download size={21} /><span>{t('Downloads')}</span>{activeJob && <i className="download-dot" />}
         </button>
         <button title={t('Einstellungen')} aria-label={t('Einstellungen')} aria-current={page === 'settings' ? 'page' : undefined}
-          className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}>
-          <Settings size={19} /><span>{t('Einstellungen')}</span>
-        </button>
-        <button className="account-button" title={t('Dein Spielprofil')} aria-label={data.account?.name || t('Anmelden')} onClick={() => setModal({ type: 'account' })}>
-          {data.account ? <div className="avatar"><span /><i /><b /></div> : <div className="account-placeholder"><UserRound size={20} /></div>}
-          <span><strong>{data.account?.name || t('Anmelden')}</strong>
-            <small>{data.account?.type === 'offline' ? 'Cracked / Offline' : data.account ? t('Microsoft-Konto') : t('Microsoft oder Offline')}</small>
-          </span><ChevronDown size={15} />
+          className={`nav-item rail-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}>
+          <Settings size={21} /><span>{t('Optionen')}</span>
         </button>
       </div>
     </aside>
     <main className="main-shell">
-      <div className="titlebar">
-        <div className="breadcrumb">Launcher <ChevronRight size={13} /><span title={title}>{title}</span></div>
-        <label className="language-switch"><span>{t('Sprache')}</span><select aria-label={t('Sprache auswählen')} value={locale} disabled={savingLanguage} onChange={event => changeLanguage(event.target.value)}><option value="de">Deutsch</option><option value="en">English</option></select></label>
+      <div className="titlebar topbar">
+        <div className="topbar-brand">
+          <strong>CARROTCLIENT</strong>
+          <small className="topbar-version"><i className={data.account ? 'online-dot' : 'offline-dot'} />v{data.appVersion}{page !== 'home' && <> · {title}</>}</small>
+        </div>
+        <div className="topbar-actions">
+          <button className={`top-button ${status.running.length ? 'live' : ''}`} onClick={() => navigate('library')} title={t('Deine Instanzen')}>
+            <Server size={15} />{status.running.length ? t('{0} läuft', { 0: status.running.length }) : t('{0} Instanzen', { 0: instances.length })}
+          </button>
+          <button className="top-button account-button" onClick={() => setModal({ type: 'account' })} title={t('Dein Spielprofil')} aria-label={data.account?.name || t('Anmelden')}>
+            {data.account ? <span className="top-avatar"><PixelCarrot size={18} /></span> : <span className="top-plus"><Plus size={14} /></span>}
+            <span>{data.account?.name || t('Konto hinzufügen')}</span><ChevronDown size={15} />
+          </button>
+          <label className="language-switch top-select"><span className="sr-only">{t('Sprache')}</span><select aria-label={t('Sprache auswählen')} value={locale} disabled={savingLanguage} onChange={event => changeLanguage(event.target.value)}><option value="de">DE</option><option value="en">EN</option></select></label>
+        </div>
         <div className="window-controls">
           <button onClick={() => api.windowAction('minimize')} aria-label={t('Minimieren')}><Minus size={15} /></button>
           <button onClick={() => api.windowAction('maximize')} aria-label={t('Maximieren')}><Square size={12} /></button>
           <button className="close-window" onClick={() => api.windowAction('close')} aria-label={t('Fenster schließen')}><X size={17} /></button>
         </div>
       </div>
+      <div className="main-body">
       <div className="page-content" ref={content}>
         {page !== 'settings' && <UpdateNotice state={updateState} open={() => navigate('settings', { section: 'updates' })} />}
         {page === 'home' && <HomePage instances={instances} recent={recent} {...cards}
@@ -317,17 +311,14 @@ export default function App() {
           gameBusy={status.running.length > 0 || !!activeJob} onLanguage={changeLanguage}
         />}
       </div>
+      {['home', 'library', 'mods'].includes(page) && <SideColumn page={page} instances={instances} status={status} account={data.account}
+        pending={pending} activeJob={activeJob} onPlay={launch} onOpen={openInstance} onClientMods={() => navigate('mods')}
+        libraryCriteria={libraryCriteria} setLibraryCriteria={setLibraryCriteria} />}
+      </div>
       {activeJob && <button className="download-strip" onClick={() => navigate('downloads')}>
         <LoaderCircle size={16} className="spin" /><span><strong>{activeJob.name}</strong> · {t(activeJob.stage)}</span>
         <div className="progress-track"><i style={{ width: `${activeJob.progress}%` }} /></div><b>{activeJob.progress}%</b><ChevronRight size={17} />
       </button>}
-      <div className="statusbar">
-        <span><span className={data.account ? 'online-dot' : 'offline-dot'} /> {data.account
-          ? `${t(data.account.type === 'offline' ? 'Offline als' : 'Verbunden als')} ${data.account.name}`
-          : t('Nicht angemeldet')}<span className="status-separator" />Minecraft: Java Edition</span>
-        <span>{versions ? t('Aktuell: {0}', { 0: versions.latest.release }) : t('Versionen werden geladen')}
-          <span className="status-separator" /><span className="status-brand">v{data.appVersion}</span></span>
-      </div>
     </main>
     {modal?.type === 'create' && <CreateModal versions={versions} versionError={t(versionError)} retry={loadVersions} settings={data.settings} close={() => setModal(null)} onCreate={async value => {
       const created = await api.createInstance(value);

@@ -3,7 +3,7 @@
   "id": "carrotclient",
   "version": "${version}",
   "name": "CarrotClient",
-  "description": "Die eigenen Client-Mods des CarrotClientLaunchers: Menü mit Rechtsshift, Fullbright, Hunger- und Sättigungsanzeige, Zoom, FPS, Koordinaten, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten.",
+  "description": "Die eigenen Client-Mods des CarrotClientLaunchers: Menü mit Rechtsshift, Fullbright, Zoom, FPS, Koordinaten, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten.",
   "authors": ["CarrotClient"],
   "contact": { "homepage": "https://github.com/juli22292/carrotclientlauncher" },
   "license": "All-Rights-Reserved",

@@ -9,7 +9,10 @@ async function setup(context,{bundle=true}={}){
  await fs.mkdir(bundleDir,{recursive:true});
  if(bundle){await fs.writeFile(path.join(bundleDir,'carrotclient-mod-1.0.0-mc1.21.1.jar'),'jar');await fs.writeFile(path.join(bundleDir,'mod-info.json'),JSON.stringify({version:'1.0.0',minecraft:'1.21.1',loader:'fabric',file:'carrotclient-mod-1.0.0-mc1.21.1.jar'}));}
  const planned=[];
- const content={guard(){},async mods(id){const dir=path.join(store.directory(id),'mods');try{return (await fs.readdir(dir)).filter(n=>n==='fabric-api.jar').map(()=>({modId:'fabric-api',enabled:true}));}catch{return [];}},async plan(id,project){planned.push(project);return {key:'k'};},async installPlan(){await fs.writeFile(path.join(store.directory(store.data.instances[0].id),'mods','fabric-api.jar'),'api');}};
+ const ids={'fabric-api.jar':'fabric-api','appleskin.jar':'appleskin'},files={P7dR8mSH:'fabric-api.jar',EsAfCjCV:'appleskin.jar'};let target='';
+ const content={guard(){},async mods(id){const dir=path.join(store.directory(id),'mods');try{return (await fs.readdir(dir)).filter(n=>ids[n.replace(/\.disabled$/,'')]).map(n=>({file:n,modId:ids[n.replace(/\.disabled$/,'')],enabled:!n.endsWith('.disabled')}));}catch{return [];}},
+  async plan(id,project){planned.push(project);target=path.join(store.directory(id),'mods',files[project]);return {key:'k'};},async installPlan(){await fs.writeFile(target,'jar');},
+  async toggleMod(id,file){const dir=path.join(store.directory(id),'mods');await fs.rename(path.join(dir,file),path.join(dir,file.endsWith('.disabled')?file.slice(0,-9):file+'.disabled'));}};
  return {store,mod:new ClientMod({store,content,bundleDirs:[path.join(root,'missing'),bundleDir]}),planned};
 }
 
@@ -21,11 +24,13 @@ test('installs the bundled jar, writes only known settings and adds Fabric API o
  assert.deepEqual(status.instances.map(i=>[i.compatible,i.installed]),[[true,false],[false,false]]);
  await assert.rejects(mod.install(forge.id,{}),/Fabric mit Minecraft 1\.21\.1/);
  status=await mod.install(fabric.id,{fullbright:false,coordinates:true,evil:'x'});
- assert.deepEqual(planned,['P7dR8mSH']);
- const entry=status.instances.find(i=>i.id===fabric.id);assert.equal(entry.installed,true);assert.equal(entry.fabricApi,true);
+ assert.deepEqual(planned,['P7dR8mSH','EsAfCjCV']);
+ const entry=status.instances.find(i=>i.id===fabric.id);assert.equal(entry.installed,true);assert.equal(entry.fabricApi,true);assert.equal(entry.appleSkin,true);
  const saved=JSON.parse(await fs.readFile(path.join(store.directory(fabric.id),'config','carrotclient.json'),'utf8'));
  assert.equal(saved.fullbright,false);assert.equal(saved.coordinates,true);assert.equal('evil' in saved,false);
- await mod.install(fabric.id,{});assert.deepEqual(planned,['P7dR8mSH']);
+ await mod.install(fabric.id,{});assert.deepEqual(planned,['P7dR8mSH','EsAfCjCV']);
+ await mod.install(fabric.id,{appleSkin:false});assert.equal((await mod.status()).instances.find(i=>i.id===fabric.id).appleSkin,false);
+ await mod.install(fabric.id,{appleSkin:true});assert.equal((await mod.status()).instances.find(i=>i.id===fabric.id).appleSkin,true);assert.equal(planned.length,2);
  await mod.remove(fabric.id);assert.deepEqual(await mod.installedFiles(fabric.id),[]);
 });
 
@@ -33,7 +38,9 @@ test('replaces an older jar before launch and reports a missing bundle',async co
  const {store,mod}=await setup(context);const i=await store.create({name:'Old',version:'1.21.1',loader:'fabric'});
  await fs.mkdir(path.join(store.directory(i.id),'mods'),{recursive:true});await fs.writeFile(path.join(store.directory(i.id),'mods','carrotclient-mod-0.9.0-mc1.21.1.jar'),'old');
  assert.equal((await mod.status()).instances[0].outdated,true);
- await mod.sync(i.id);assert.deepEqual(await mod.installedFiles(i.id),['carrotclient-mod-1.0.0-mc1.21.1.jar']);
+ assert.equal(await mod.sync(i.id),true);assert.deepEqual(await mod.installedFiles(i.id),['carrotclient-mod-1.0.0-mc1.21.1.jar']);
+ assert.deepEqual((await fs.readdir(path.join(store.directory(i.id),'mods'))).sort(),['appleskin.jar','carrotclient-mod-1.0.0-mc1.21.1.jar','fabric-api.jar']);
+ assert.equal(await mod.sync(i.id),false);
  const empty=await setup(context,{bundle:false});assert.equal((await empty.mod.bundle()).available,false);
- assert.deepEqual(validConfig({zoom:'yes',fpsDisplay:false}),{fpsDisplay:false});assert.equal(Object.keys(FEATURES).length,9);
+ assert.deepEqual(validConfig({zoom:'yes',fpsDisplay:false}),{fpsDisplay:false});assert.equal(Object.keys(FEATURES).length,8);
 });

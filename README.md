@@ -1,6 +1,6 @@
 # CarrotClientLauncher
 
-Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.1.0**.
+Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.1.1**.
 
 ## Öffnen
 
@@ -14,7 +14,7 @@ Auf der Startseite **Profil wählen** öffnen. Unter **Microsoft** die Anmeldung
 
 Der Launcher bringt eigene Client-Mods für **Fabric mit Minecraft 1.21.1** mit (Quellcode in `client-mod/`). Auf der Seite **Client-Mods** wählst du eine passende Instanz oder erstellst mit **Neue CarrotClient-Instanz** eine neue, schaltest Funktionen an oder aus und drückst **Installieren**. Fabric API wird automatisch über Modrinth ergänzt. Im Spiel öffnet **Rechtsshift** das Menü, **C** zoomt.
 
-Enthalten sind Fullbright, Sättigungsanzeige und Essensvorschau an der Hungerleiste, Zoom, FPS-Anzeige, Koordinaten mit Biom, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten. Die Einstellungen liegen in `config/carrotclient.json` der Instanz.
+Enthalten sind Fullbright, Zoom, FPS-Anzeige, Koordinaten mit Biom, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten. Für Hunger und Sättigung installiert der Launcher auf Wunsch die originale [AppleSkin](https://modrinth.com/mod/appleskin)-Mod (gemeinfrei) gleich mit. Die Einstellungen liegen in `config/carrotclient.json` der Instanz. Bei jedem Start einer Instanz ersetzt der Launcher eine ältere CarrotClient-Mod durch die mitgelieferte Version und ergänzt fehlende Abhängigkeiten.
 
 Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle`). Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; jeder Push auf andere Branches prüft den Mod-Build zusätzlich im Workflow „CarrotClient mod“.
 

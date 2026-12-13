@@ -26,7 +26,7 @@ async function main() {
     const page = await app.firstWindow(); page.on('pageerror',e => errors.push(e.message));
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.getByRole('heading',{name:'Schön, dass du da bist.'}).waitFor();
-    await page.waitForFunction(() => document.querySelector('.statusbar')?.textContent.includes('Aktuell:'));
+    await page.waitForFunction(() => document.querySelector('.topbar-version'));
     await fs.mkdir('test-results',{recursive:true});
     await page.evaluate(()=>document.fonts.ready);
     await page.screenshot({path:'test-results/first-run.png'});

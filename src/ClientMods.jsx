@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Apple, CheckCircle2, CircleAlert, Drumstick, Footprints, Gauge, Keyboard, LoaderCircle,
-  MapPin, Plus, RefreshCw, Shield, Sun, Trash2, WandSparkles, ZoomIn
+  CheckCircle2, CircleAlert, Drumstick, Footprints, Gauge, Keyboard, LoaderCircle,
+  MapPin, Plus, RefreshCw, Shield, Sun, Trash2, Download, ZoomIn
 } from 'lucide-react';
 import { t } from './i18n.js';
 import { InstanceImage } from './LauncherPages.jsx';
@@ -11,8 +11,7 @@ const api = window.carrot;
 const cleanError = error => error.message.replace(/^Error invoking remote method '[^']+': Error: /, '');
 export const clientFeatures = [
   { id: 'fullbright', icon: Sun, name: 'Fullbright', text: 'Alles ist hell, auch in Höhlen und in der Nacht.' },
-  { id: 'hungerOverlay', icon: Drumstick, name: 'Sättigungsanzeige', text: 'Zeigt deine versteckte Sättigung als goldenen Rahmen über der Hungerleiste.' },
-  { id: 'foodPreview', icon: Apple, name: 'Essensvorschau', text: 'Zeigt beim Halten von Essen, wie viel Hunger es auffüllt.' },
+  { id: 'appleSkin', icon: Drumstick, name: 'AppleSkin', text: 'Die originale AppleSkin-Mod: Sättigung, Erschöpfung und Essensvorschau an der Hungerleiste.' },
   { id: 'fpsDisplay', icon: Gauge, name: 'FPS-Anzeige', text: 'Zeigt die Bilder pro Sekunde oben links.' },
   { id: 'coordinates', icon: MapPin, name: 'Koordinaten', text: 'Zeigt Position, Blickrichtung und Biom oben links.' },
   { id: 'armorHud', icon: Shield, name: 'Rüstungsanzeige', text: 'Zeigt Rüstung und Haltbarkeit am linken Rand.' },
@@ -20,7 +19,7 @@ export const clientFeatures = [
   { id: 'toggleSprint', icon: Footprints, name: 'Dauer-Sprinten', text: 'Du sprintest automatisch, sobald du nach vorne läufst.' },
   { id: 'zoom', icon: ZoomIn, name: 'Zoom', text: 'Halte C gedrückt, um heranzuzoomen. Mit dem Mausrad änderst du die Stärke.' }
 ];
-const defaults = { fullbright: true, hungerOverlay: true, foodPreview: true, fpsDisplay: true, coordinates: false, armorHud: true, keystrokes: false, toggleSprint: false, zoom: true };
+const defaults = { fullbright: true, appleSkin: true, fpsDisplay: true, coordinates: false, armorHud: true, keystrokes: false, toggleSprint: false, zoom: true };
 
 export default function ClientModsPage({ instances, running, busy, notify, onOpen, refreshKey }) {
   const [state, setState] = useState(null);
@@ -42,7 +41,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
   const act = async (label, action) => {
     setWorking(label);
     try { const next = await action(); if (next) setState(next); return true; }
-    catch (e) { notify(cleanError(e), true); return false; }
+    catch (e) { notify(cleanError(e), true); await load(); return false; }
     finally { setWorking(''); }
   };
   const toggle = async id => {
@@ -74,9 +73,9 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
       <img className="hero-landscape" src="./instance-landscape.png" alt="" />
       <div className="cm-hero-shade" />
       <div className="cm-hero-copy">
-        <span className="cc-chip"><WandSparkles size={13} />{t('Eigene Client-Mods')}</span>
+        <span className="pixel-label">{t('Eigene Client-Mods')}</span>
         <h1>{t('CarrotClient-Mods')}<span className="heading-dot">.</span></h1>
-        <p>{t('Fullbright, Sättigungsanzeige, Zoom und mehr. Im Spiel öffnest du das Menü jederzeit mit Rechtsshift.')}</p>
+        <p>{t('Fullbright, AppleSkin, Zoom und mehr. Im Spiel öffnest du das Menü jederzeit mit Rechtsshift. Bei jedem Start werden die Mods automatisch aktualisiert.')}</p>
         <div className="cm-tags">
           <span>Fabric</span>
           <span>Minecraft {bundle?.minecraft || '…'}</span>
@@ -93,7 +92,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
           role="switch" aria-checked={!!config[id]} onClick={() => toggle(id)} disabled={!!working && working !== ''}>
           <span className="cm-feature-icon"><Icon size={20} /></span>
           <span className="cm-feature-text"><strong>{t(name)}</strong><small>{t(text)}</small></span>
-          <span className={`toggle ${config[id] ? 'on' : ''}`}><span /></span>
+          <span className={`pixel-switch ${config[id] ? 'on' : ''}`}>{config[id] ? t('An') : t('Aus')}</span>
         </button>)}
       </section>
       <aside className="cm-install cc-panel">
@@ -115,12 +114,14 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
                 {current.installed ? (current.outdated ? t('Installiert, Update verfügbar') : t('CarrotClient-Mods installiert')) : t('Noch nicht installiert')}</li>
               {current.installed && <li className={current.fabricApi ? 'ok' : ''}>{current.fabricApi ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}
                 {current.fabricApi ? t('Fabric API vorhanden') : t('Fabric API fehlt')}</li>}
+              {current.installed && config.appleSkin && <li className={current.appleSkin ? 'ok' : ''}>{current.appleSkin ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}
+                {current.appleSkin ? t('AppleSkin vorhanden') : t('AppleSkin fehlt')}</li>}
             </ul>
             {isRunning && <p className="cm-muted">{t('Beende Minecraft, um die Mods zu ändern.')}</p>}
             <div className="cm-actions">
-              {(!current.installed || current.outdated || !current.fabricApi) && <button className="button primary" disabled={!bundle.available || !!working || busy || isRunning} onClick={install}>
-                {working === 'install' ? <LoaderCircle size={16} className="spin" /> : current.installed ? <RefreshCw size={16} /> : <WandSparkles size={16} />}
-                {current.installed ? (current.outdated ? t('Aktualisieren') : t('Fabric API installieren')) : t('Installieren')}
+              {(!current.installed || current.outdated || !current.fabricApi || (config.appleSkin && !current.appleSkin)) && <button className="button primary" disabled={!bundle.available || !!working || busy || isRunning} onClick={install}>
+                {working === 'install' ? <LoaderCircle size={16} className="spin" /> : current.installed ? <RefreshCw size={16} /> : <Download size={16} />}
+                {current.installed ? (current.outdated ? t('Aktualisieren') : t('Fehlendes ergänzen')) : t('Installieren')}
               </button>}
               {current.installed && <button className="button secondary" disabled={!!working || busy || isRunning} onClick={remove}>
                 {working === 'remove' ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}{t('Entfernen')}

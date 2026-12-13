@@ -16,8 +16,6 @@ public final class CarrotConfig {
     private static CarrotConfig instance;
 
     public boolean fullbright = true;
-    public boolean hungerOverlay = true;
-    public boolean foodPreview = true;
     public boolean fpsDisplay = true;
     public boolean coordinates = false;
     public boolean armorHud = true;

@@ -5,8 +5,6 @@ import java.util.function.Predicate;
 /** A switchable feature shown in the Right Shift menu. */
 public enum Feature {
     FULLBRIGHT("fullbright", c -> c.fullbright, (c, v) -> c.fullbright = v),
-    HUNGER_OVERLAY("hungerOverlay", c -> c.hungerOverlay, (c, v) -> c.hungerOverlay = v),
-    FOOD_PREVIEW("foodPreview", c -> c.foodPreview, (c, v) -> c.foodPreview = v),
     FPS_DISPLAY("fpsDisplay", c -> c.fpsDisplay, (c, v) -> c.fpsDisplay = v),
     COORDINATES("coordinates", c -> c.coordinates, (c, v) -> c.coordinates = v),
     ARMOR_HUD("armorHud", c -> c.armorHud, (c, v) -> c.armorHud = v),
