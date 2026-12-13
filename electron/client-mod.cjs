@@ -2,12 +2,14 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 // CarrotClient's own Fabric mod. The release build places the jar and mod-info.json in resources/client-mods.
+// appleSkin is handled by the launcher: it installs the original AppleSkin mod (public domain) from Modrinth.
 const FEATURES = {
-  fullbright: true, hungerOverlay: true, foodPreview: true, fpsDisplay: true, coordinates: false,
+  fullbright: true, appleSkin: true, fpsDisplay: true, coordinates: false,
   armorHud: true, keystrokes: false, toggleSprint: false, zoom: true
 };
 const FALLBACK_MINECRAFT = '1.21.1';
 const FABRIC_API = 'P7dR8mSH';
+const APPLESKIN = 'EsAfCjCV';
 const JAR = /^carrotclient-mod-[\w.+-]+\.jar(?:\.disabled)?$/i;
 
 function validConfig(value) {
@@ -68,14 +70,19 @@ class ClientMod {
     for (const instance of this.store.data.instances) {
       const files = await this.installedFiles(instance.id);
       const installed = files.find(name => !name.endsWith('.disabled')) || '';
-      let fabricApi = false;
-      if (installed) try { fabricApi = (await this.content.mods(instance.id)).some(mod => mod.modId === 'fabric-api' && mod.enabled); } catch {}
+      let fabricApi = false, appleSkin = false;
+      if (installed) try {
+        const mods = await this.content.mods(instance.id);
+        fabricApi = mods.some(mod => mod.modId === 'fabric-api' && mod.enabled);
+        appleSkin = mods.some(mod => mod.modId === 'appleskin' && mod.enabled);
+      } catch {}
       instances.push({
         id: instance.id,
         compatible: instance.loader === 'fabric' && instance.version === bundle.minecraft,
         installed: !!installed,
         outdated: !!installed && bundle.available && installed !== bundle.file,
         fabricApi,
+        appleSkin,
         config: await this.config(instance.id)
       });
     }
@@ -97,13 +104,26 @@ class ClientMod {
     if (instance.loader !== 'fabric' || instance.version !== bundle.minecraft) throw new Error(`Die CarrotClient-Mod benötigt Fabric mit Minecraft ${bundle.minecraft}.`);
     this.content.guard(id);
     await this.copyJar(id, bundle);
-    await this.writeConfig(id, config);
-    const hasApi = (await this.content.mods(id)).some(mod => mod.modId === 'fabric-api');
-    if (!hasApi) {
-      const plan = await this.content.plan(id, FABRIC_API);
-      await this.content.installPlan(plan.key);
-    }
+    const saved = await this.writeConfig(id, config);
+    await this.dependencies(id, saved);
     return this.status();
+  }
+
+  /** Makes sure Fabric API is present and AppleSkin matches the switch. */
+  async dependencies(id, config) {
+    let mods = await this.content.mods(id);
+    const wanted = [FABRIC_API];
+    if (config.appleSkin) wanted.push(APPLESKIN);
+    for (const project of wanted) {
+      const modId = project === FABRIC_API ? 'fabric-api' : 'appleskin';
+      const present = mods.find(mod => mod.modId === modId);
+      if (present && !present.enabled) await this.content.toggleMod(id, present.file);
+      if (present) continue;
+      const plan = await this.content.plan(id, project);
+      await this.content.installPlan(plan.key);
+      mods = await this.content.mods(id);
+    }
+    if (!config.appleSkin) for (const mod of mods.filter(mod => mod.modId === 'appleskin' && mod.enabled)) await this.content.toggleMod(id, mod.file);
   }
 
   async remove(id) {
@@ -119,7 +139,11 @@ class ClientMod {
     if (!bundle.available) return;
     const files = await this.installedFiles(id);
     const active = files.find(name => !name.endsWith('.disabled'));
-    if (active && active !== bundle.file) await this.copyJar(id, bundle);
+    if (!active) return false;
+    const updated = active !== bundle.file;
+    if (updated) await this.copyJar(id, bundle);
+    await this.dependencies(id, await this.config(id)).catch(() => {});
+    return updated;
   }
 }
 

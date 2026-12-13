@@ -376,7 +376,11 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
     });
     bind('saveClientModConfig', async (id, config) => {
       store.instance(id);
-      await clientMod.writeConfig(id, config);
+      const saved = await clientMod.writeConfig(id, config);
+      if ('appleSkin' in (config || {}) && (await clientMod.installedFiles(id)).some(name => !name.endsWith('.disabled'))) {
+        await clientMod.dependencies(id, saved);
+        emit('data');
+      }
       return clientMod.status();
     });
     bind('launch', async id => {

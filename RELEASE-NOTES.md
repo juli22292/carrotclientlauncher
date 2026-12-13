@@ -1,17 +1,11 @@
-## CarrotClientLauncher 0.1.0
+## CarrotClientLauncher 0.1.1
 
-**Neues Design.** Der Launcher hat ein neues, dunkles Design mit Karotten-Orange. Die Startseite zeigt jetzt ein großes Hintergrundbild mit Instanzauswahl und einem großen Spielen-Button.
+**Neuer Pixel-Look.** Der Launcher sieht jetzt mehr nach Minecraft aus: schmale Icon-Leiste links, obere Leiste mit Instanzen und Konto, Pixel-Schriften, eckige Buttons mit Minecraft-Kante und ein eigenes Pixel-Karotten-Maskottchen. Auf **Spielen** startest du über einen großen Button mit Instanzauswahl. Rechts findest du Neuigkeiten und den **Schnellstart** für zuletzt gespielte Profile.
 
-**CarrotClient-Mods.** Unter **Client-Mods** installierst du die eigenen Mods des Launchers mit einem Klick in eine Fabric-Instanz mit Minecraft 1.21.1. Fabric API wird automatisch mitinstalliert. Im Spiel öffnet **Rechtsshift** das CarrotClient-Menü:
+**Profile.** Alle Instanzen stehen als Liste mit **Spielen**, **Mods** und Einstellungen. Rechts filterst du nach Gruppen wie Favoriten, Modpacks oder Modloader.
 
-- Fullbright
-- Sättigungsanzeige über der Hungerleiste und Essensvorschau
-- Zoom mit C (Stärke per Mausrad)
-- FPS-Anzeige, Koordinaten mit Biom
-- Rüstungsanzeige mit Haltbarkeit
-- Tastenanzeige (WASD, Maus, Leertaste)
-- Dauer-Sprinten
+**AppleSkin.** Statt einer Nachbildung installiert der Launcher jetzt die originale AppleSkin-Mod automatisch mit. Sie lässt sich auf der Seite **Client** an- und ausschalten.
 
-**Anzeigefehler behoben.** Spielzeit in Instanzkarten bricht nicht mehr um, die schmale Seitenleiste zeigt keinen überlappenden Scrollbalken mehr, die Einstellungsnavigation in kleinen Fenstern nutzt keinen grellen System-Scrollbalken mehr, und ohne Anmeldung zeigt der Startknopf „Anmelden“ statt „Profil wählen“ mit Play-Symbol.
+**Automatische Mod-Updates.** Bei jedem Start einer Instanz wird die CarrotClient-Mod auf die neueste Version gebracht, und fehlende Abhängigkeiten wie Fabric API und AppleSkin werden ergänzt.
 
-Lade **CarrotClientLauncher-Setup-x64.exe** herunter und starte ihn. Installierte Launcher ab 0.0.8 aktualisieren sich automatisch.
+**Neues Ingame-Menü.** Rechtsshift öffnet ein überarbeitetes Menü mit einer Karte pro Funktion. CarrotClient-Mod 1.1.0.
