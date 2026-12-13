@@ -1,6 +1,6 @@
 # CarrotClientLauncher
 
-Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.0.8**.
+Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deutscher und englischer Oberfläche, eigener Instanzbibliothek, Modrinth-Installation und Profilimport. Aktuelle Version: **0.1.0**.
 
 ## Öffnen
 
@@ -9,6 +9,14 @@ Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deu
 Die portable EXE bleibt verfügbar. Automatische Installation von Updates ist für die installierte Ausgabe vorgesehen. Instanzen und Profile bleiben beim Wechsel zur installierten Ausgabe im bisherigen Datenordner.
 
 Auf der Startseite **Profil wählen** öffnen. Unter **Microsoft** die Anmeldung auf Microsofts Webseite abschließen oder unter **Cracked / Offline** einen Spielernamen wählen und **Offline-Profil verwenden** drücken. Anschließend **Neue Instanz** wählen, einen Namen, eine Minecraft-Version und Vanilla, Fabric, Forge, NeoForge oder Quilt auswählen. Mit dem Play-Button werden Minecraft und bei Bedarf die passende Java-Laufzeit geladen. Eine Internetverbindung ist dafür nötig. Heruntergeladene Spieldateien und Java werden zwischen Instanzen wiederverwendet.
+
+## CarrotClient-Mods
+
+Der Launcher bringt eigene Client-Mods für **Fabric mit Minecraft 1.21.1** mit (Quellcode in `client-mod/`). Auf der Seite **Client-Mods** wählst du eine passende Instanz oder erstellst mit **Neue CarrotClient-Instanz** eine neue, schaltest Funktionen an oder aus und drückst **Installieren**. Fabric API wird automatisch über Modrinth ergänzt. Im Spiel öffnet **Rechtsshift** das Menü, **C** zoomt.
+
+Enthalten sind Fullbright, Sättigungsanzeige und Essensvorschau an der Hungerleiste, Zoom, FPS-Anzeige, Koordinaten mit Biom, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten. Die Einstellungen liegen in `config/carrotclient.json` der Instanz.
+
+Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle`). Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; jeder Push auf andere Branches prüft den Mod-Build zusätzlich im Workflow „CarrotClient mod“.
 
 ## Sprache und Darstellung
 

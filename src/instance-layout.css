@@ -47,7 +47,7 @@
 .instance-workspace .instance-heading-bar::before {
   z-index: -1;
   content: '';
-  background: linear-gradient(90deg, var(--panel) 8%, #1a211cf5 33%, #12171483 100%);
+  background: linear-gradient(90deg, var(--panel) 8%, #141621f5 33%, #0e0f1783 100%);
 }
 
 .instance-identity {
@@ -71,12 +71,12 @@
 .instance-workspace .instance-meta {
   gap: 6px 12px;
   margin-top: 9px;
-  color: #cad7c1;
+  color: #c1c4d7;
 }
 
 .instance-workspace .instance-description {
   margin: 8px 0 0;
-  color: #c4cfbc;
+  color: #bcbfcf;
   line-height: 1.55;
 }
 
@@ -96,7 +96,7 @@
   border-radius: 6px;
   padding: 6px 9px;
   font-size: 11px;
-  color: #cad7c1;
+  color: #c1c4d7;
 }
 
 .instance-game-state i {
@@ -141,13 +141,13 @@
 }
 
 .instance-page.instance-workspace .workspace-tabs > button:hover {
-  color: #e4e9e2;
+  color: #e2e3e9;
 }
 
 .instance-page.instance-workspace .workspace-tabs > button.active {
-  color: #f4bd8d;
-  background: #35412c;
-  border-color: #536344;
+  color: #ffb082;
+  background: #1f2443;
+  border-color: #3d436a;
 }
 
 .instance-workspace .tool-panel {

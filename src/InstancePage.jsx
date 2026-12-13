@@ -1,6 +1,6 @@
 import { getLocale, t } from './i18n.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { Archive, ArrowLeft, Box, Check, Clock3, Compass, Download, FileText, FolderOpen, Image, LoaderCircle, Package, Play, Plus, RefreshCw, RotateCcw, Search, Settings, ShieldCheck, Star, Trash2, UserRound, WandSparkles, X } from 'lucide-react';
+import { Archive, ArrowLeft, Box, Check, Clock3, Compass, Download, FileText, FolderOpen, Image, LoaderCircle, LogIn, Package, Play, Plus, RefreshCw, RotateCcw, Search, Settings, ShieldCheck, Star, Trash2, UserRound, WandSparkles, X } from 'lucide-react';
 import { loaderName } from './loaders.js';
 import LoaderPicker from './LoaderPicker.jsx';
 import { useUpdateInteraction } from './update-interaction.js';
@@ -38,8 +38,8 @@ function playtime(seconds) {
 function InstanceHeader({ instance, account, running, gameBusy, busy, onBack, onLaunch, onInstall, onFolder, onFavorite }) {
   const favoriteLabel = t(instance.favorite ? 'Aus Favoriten entfernen' : 'Als Favorit markieren');
   const readyLabel = instance.installed ? 'Bereit zum Spielen' : 'Download beim ersten Start';
-  const playLabel = running ? 'Spiel läuft' : gameBusy ? 'Bitte warten' : account ? 'Spielen' : 'Profil wählen';
-  const PlayIcon = gameBusy && !running ? LoaderCircle : Play;
+  const playLabel = running ? 'Spiel läuft' : gameBusy ? 'Bitte warten' : account ? 'Spielen' : 'Anmelden';
+  const PlayIcon = gameBusy && !running ? LoaderCircle : account || running ? Play : LogIn;
 
   return <>
     <div className="instance-back">

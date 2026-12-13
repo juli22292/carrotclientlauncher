@@ -1,6 +1,6 @@
 {
   "name": "carrotclientlauncher",
-  "version": "0.0.8",
+  "version": "0.1.0",
   "private": true,
   "description": "Dein Launcher. Deine Welten. Ein Minecraft Java Launcher für Windows.",
   "author": "CarrotClient",
@@ -95,6 +95,16 @@
       {
         "from": "THIRD-PARTY-LICENSES.txt",
         "to": "THIRD-PARTY-LICENSES.txt"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "client-mod/dist",
+        "to": "client-mods",
+        "filter": [
+          "*.jar",
+          "mod-info.json"
+        ]
       }
     ]
   },

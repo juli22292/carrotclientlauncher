@@ -1,9 +1,17 @@
-## CarrotClientLauncher 0.0.8
+## CarrotClientLauncher 0.1.0
 
-Lade **CarrotClientLauncher-Setup-x64.exe** herunter und starte ihn. Der Installer ruft die aktuelle stabile Version ab und öffnet den Windows-Installationsassistenten. Dieselbe Datei funktioniert auch bei späteren Veröffentlichungen.
+**Neues Design.** Der Launcher hat ein neues, dunkles Design mit Karotten-Orange. Die Startseite zeigt jetzt ein großes Hintergrundbild mit Instanzauswahl und einem großen Spielen-Button.
 
-Der installierte Launcher prüft beim Start und im laufenden Betrieb auf Updates. Neue Versionen werden automatisch heruntergeladen. Die Installation und der Neustart folgen, sobald Minecraft beendet ist und keine laufenden Vorgänge, Dialoge oder ungespeicherten Einstellungen mehr offen sind.
+**CarrotClient-Mods.** Unter **Client-Mods** installierst du die eigenen Mods des Launchers mit einem Klick in eine Fabric-Instanz mit Minecraft 1.21.1. Fabric API wird automatisch mitinstalliert. Im Spiel öffnet **Rechtsshift** das CarrotClient-Menü:
 
-Version und Prüfsumme stehen in einer digital signierten Datei. Installer und Launcher prüfen diese Signatur, die Dateigröße und SHA-512 vor der Installation. Die Downloads und Updates sind öffentlich erreichbar.
+- Fullbright
+- Sättigungsanzeige über der Hungerleiste und Essensvorschau
+- Zoom mit C (Stärke per Mausrad)
+- FPS-Anzeige, Koordinaten mit Biom
+- Rüstungsanzeige mit Haltbarkeit
+- Tastenanzeige (WASD, Maus, Leertaste)
+- Dauer-Sprinten
 
-Wenn du 0.0.7 oder eine ältere Version verwendest, installiere den angebotenen Übergang auf 0.0.8 einmal manuell oder starte den neuen Installer. Die portable Ausgabe bleibt separat verfügbar.
+**Anzeigefehler behoben.** Spielzeit in Instanzkarten bricht nicht mehr um, die schmale Seitenleiste zeigt keinen überlappenden Scrollbalken mehr, die Einstellungsnavigation in kleinen Fenstern nutzt keinen grellen System-Scrollbalken mehr, und ohne Anmeldung zeigt der Startknopf „Anmelden“ statt „Profil wählen“ mit Play-Symbol.
+
+Lade **CarrotClientLauncher-Setup-x64.exe** herunter und starte ihn. Installierte Launcher ab 0.0.8 aktualisieren sich automatisch.

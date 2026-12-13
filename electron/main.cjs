@@ -50,6 +50,9 @@ const {
 const {
   translateMessage
 } = require('./localization.cjs');
+const {
+  ClientMod
+} = require('./client-mod.cjs');
 protocol.registerSchemesAsPrivileged([{
   scheme: 'carrot',
   privileges: {
@@ -67,7 +70,7 @@ if (process.env.CARROT_DATA_DIR) {
   });
   app.setPath('userData', directory);
 }
-let window, store, engine, auth, presence, updates, content;
+let window, store, engine, auth, presence, updates, content, clientMod;
 let activeOperations = 0;
 const updateInteractions = new Set();
 const updateControl = new Set([
@@ -160,6 +163,11 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
     presence = new DiscordPresence();
     engine = new Engine(store, emit);
     content = new Content(store, engine, emit);
+    clientMod = new ClientMod({
+      store,
+      content,
+      bundleDirs: [path.join(process.resourcesPath || '', 'client-mods'), path.join(__dirname, '..', 'client-mod', 'dist')]
+    });
     auth = new Auth(store, emit);
     await auth.init();
     const portable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
@@ -355,7 +363,24 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
       emit('data');
     });
     bind('install', id => engine.install(id));
+    bind('getClientMod', () => clientMod.status());
+    bind('installClientMod', async (id, config) => {
+      const result = await clientMod.install(id, config);
+      emit('data');
+      return result;
+    });
+    bind('removeClientMod', async id => {
+      const result = await clientMod.remove(id);
+      emit('data');
+      return result;
+    });
+    bind('saveClientModConfig', async (id, config) => {
+      store.instance(id);
+      await clientMod.writeConfig(id, config);
+      return clientMod.status();
+    });
     bind('launch', async id => {
+      await clientMod.sync(id).catch(() => {});
       const result = await engine.launch(id, await auth.session());
       if (store.data.settings.minimizeOnLaunch) window.minimize();
       return result;

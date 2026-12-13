@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccountModal } from './Account.jsx';
 import { UpdateNotice } from './Updates.jsx';
 import { ImportModal, InstancePage, InstallProjectModal } from './LibraryTools.jsx';
-import { Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Compass, Download, House, Library, LoaderCircle, Minus, Plus, Settings, ShieldCheck, Square, UserRound, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Compass, Download, House, Library, LoaderCircle, Minus, Plus, Settings, ShieldCheck, Square, UserRound, WandSparkles, X } from 'lucide-react';
+import ClientModsPage from './ClientMods.jsx';
 import { loaderName } from './loaders.js';
 import LoaderPicker from './LoaderPicker.jsx';
 import Discover from './Discover.jsx';
@@ -15,7 +16,8 @@ const api = window.carrot;
 const nav = [
   { id: 'home', name: 'Startseite', icon: House },
   { id: 'library', name: 'Bibliothek', icon: Library },
-  { id: 'discover', name: 'Entdecken', icon: Compass }
+  { id: 'discover', name: 'Entdecken', icon: Compass },
+  { id: 'mods', name: 'Client-Mods', icon: WandSparkles }
 ];
 const cleanError = error => error.message.replace(/^Error invoking remote method '[^']+': Error: /, '');
 const Carrot = () => <img src="./carrot.svg" alt="" />;
@@ -281,7 +283,8 @@ export default function App() {
       <div className="page-content" ref={content}>
         {page !== 'settings' && <UpdateNotice state={updateState} open={() => navigate('settings', { section: 'updates' })} />}
         {page === 'home' && <HomePage instances={instances} recent={recent} {...cards}
-          onCreate={create} onImport={importProfiles} onLibrary={() => navigate('library')} onDiscover={openDiscovery} />}
+          onCreate={create} onImport={importProfiles} onLibrary={() => navigate('library')} onDiscover={openDiscovery} onClientMods={() => navigate('mods')} />}
+        {page === 'mods' && <ClientModsPage instances={instances} running={status.running} busy={!!pending || !!activeJob} notify={notify} onOpen={openInstance} refreshKey={data} />}
         {page === 'library' && <LibraryPage instances={instances} criteria={libraryCriteria} setCriteria={setLibraryCriteria}
           {...cards} onCreate={create} onImport={importProfiles} />}
         {page === 'discover' && <Discover key={instanceId || 'global'} contextual={contextual}
