@@ -3,7 +3,7 @@ import { AccountModal } from './Account.jsx';
 import { UpdateNotice } from './Updates.jsx';
 import { ImportModal, InstancePage, InstallProjectModal } from './LibraryTools.jsx';
 import { Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Compass, Download, House, Library, LoaderCircle, Minus, Plus, Settings, ShieldCheck, Square, UserRound, WandSparkles, X, Play, IdCard, LayoutGrid, Carrot as CarrotIcon, Server } from 'lucide-react';
-import { PixelCarrot, SideColumn } from './Pixel.jsx';
+import { PixelCarrot, SideColumn, SkinHead, useSkin } from './Pixel.jsx';
 import ClientModsPage from './ClientMods.jsx';
 import { loaderName } from './loaders.js';
 import LoaderPicker from './LoaderPicker.jsx';
@@ -156,6 +156,7 @@ export default function App() {
     } finally { setSavingLanguage(false); }
   };
 
+  const topSkin = useSkin(data?.account);
   if (!api) return <div className="standalone-message"><Carrot /><h1>CarrotClientLauncher</h1><p>{t('Öffne den Launcher über carrotclientlauncher.exe.')}</p></div>;
   if (!data) return <div className="boot">
     <Carrot />
@@ -262,7 +263,7 @@ export default function App() {
             <Server size={15} />{status.running.length ? t('{0} läuft', { 0: status.running.length }) : t('{0} Instanzen', { 0: instances.length })}
           </button>
           <button className="top-button account-button" onClick={() => setModal({ type: 'account' })} title={t('Dein Spielprofil')} aria-label={data.account?.name || t('Anmelden')}>
-            {data.account ? <span className="top-avatar"><PixelCarrot size={18} /></span> : <span className="top-plus"><Plus size={14} /></span>}
+            {data.account ? <span className="top-avatar">{topSkin ? <SkinHead skin={topSkin} size={20} /> : <PixelCarrot size={18} />}</span> : <span className="top-plus"><Plus size={14} /></span>}
             <span>{data.account?.name || t('Konto hinzufügen')}</span><ChevronDown size={15} />
           </button>
           <label className="language-switch top-select"><span className="sr-only">{t('Sprache')}</span><select aria-label={t('Sprache auswählen')} value={locale} disabled={savingLanguage} onChange={event => changeLanguage(event.target.value)}><option value="de">DE</option><option value="en">EN</option></select></label>

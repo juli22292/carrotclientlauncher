@@ -34,7 +34,7 @@ export function PixelCarrot({ size = 32, className = '' }) {
 }
 
 const news = [
-  { id: 'release', label: 'Neu in 0.1.1', title: 'Pixel-Look', text: 'Neues Design im Minecraft-Stil.', image: './home-landscape.png', target: null },
+  { id: 'release', label: 'Neu in 0.1.2', title: 'Dein Skin', text: 'Deine Spielfigur steht jetzt auf der Startseite.', image: './home-landscape.png', target: null },
   { id: 'mods', label: 'CarrotClient-Mods', title: 'Rechtsshift', text: 'Fullbright, Zoom, AppleSkin und mehr.', image: './instance-landscape.png', target: 'mods' }
 ];
 
@@ -87,4 +87,91 @@ export function SideColumn({ page, instances, libraryCriteria, setLibraryCriteri
       </section>}
     <QuickJoin instances={instances} {...quick} />
   </aside>;
+}
+
+// ---- Minecraft skin on the play page -------------------------------------------------------
+// The launcher asks the main process for the account's skin (or Minecraft's default Steve) and
+// draws a flat front view from the 64×64 texture, pixel for pixel.
+const skinCache = new Map();
+export function useSkin(account) {
+  const key = account ? (account.type || 'microsoft') + ':' + (account.id || account.name) : 'none';
+  const [skin, setSkin] = React.useState(() => skinCache.get(key) || null);
+  React.useEffect(() => {
+    let live = true;
+    const cached = skinCache.get(key);
+    if (cached) { setSkin(cached); return; }
+    setSkin(null);
+    window.carrot?.getSkin?.().then(value => {
+      if (!value?.image) return;
+      skinCache.set(key, value);
+      if (live) setSkin(value);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [key]);
+  return skin;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = reject; image.src = src; });
+}
+
+// [source x, source y, width, height, target x, target y] in skin pixels. Front faces only.
+function frontParts(slim, legacy) {
+  const arm = slim ? 3 : 4;
+  const parts = [
+    [8, 8, 8, 8, 4, 0],                // head
+    [20, 20, 8, 12, 4, 8],             // body
+    [44, 20, arm, 12, 4 - arm, 8],     // right arm (viewer's left)
+    [4, 20, 4, 12, 4, 20]              // right leg
+  ];
+  const left = legacy
+    ? [[44, 20, arm, 12, 12, 8, true], [4, 20, 4, 12, 8, 20, true]]
+    : [[36, 52, arm, 12, 12, 8], [20, 52, 4, 12, 8, 20]];
+  const overlay = legacy ? [[40, 8, 8, 8, 4, 0]] : [
+    [40, 8, 8, 8, 4, 0], [20, 36, 8, 12, 4, 8], [44, 36, arm, 12, 4 - arm, 8], [4, 36, 4, 12, 4, 20], [52, 52, arm, 12, 12, 8], [4, 52, 4, 12, 8, 20]
+  ];
+  return [...parts, ...left, ...overlay];
+}
+
+export function SkinFigure({ skin, scale = 8, className = '', label }) {
+  const canvas = React.useRef(null);
+  React.useEffect(() => {
+    if (!skin?.image) return;
+    let live = true;
+    loadImage(skin.image).then(image => {
+      const target = canvas.current;
+      if (!live || !target) return;
+      const context = target.getContext('2d');
+      context.imageSmoothingEnabled = false;
+      context.clearRect(0, 0, target.width, target.height);
+      for (const [sx, sy, w, h, tx, ty, mirror] of frontParts(skin.slim, image.height === 32)) {
+        if (mirror) {
+          context.save(); context.translate((tx + w) * scale, ty * scale); context.scale(-1, 1);
+          context.drawImage(image, sx, sy, w, h, 0, 0, w * scale, h * scale); context.restore();
+        } else context.drawImage(image, sx, sy, w, h, tx * scale, ty * scale, w * scale, h * scale);
+      }
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [skin, scale]);
+  if (!skin?.image) return <span className={`skin-figure placeholder ${className}`} style={{ width: 16 * scale, height: 32 * scale }} aria-hidden="true" />;
+  return <canvas ref={canvas} className={`skin-figure ${className}`} width={16 * scale} height={32 * scale} role="img" aria-label={label} />;
+}
+
+export function SkinHead({ skin, size = 18 }) {
+  const canvas = React.useRef(null);
+  React.useEffect(() => {
+    if (!skin?.image) return;
+    let live = true;
+    loadImage(skin.image).then(image => {
+      const target = canvas.current;
+      if (!live || !target) return;
+      const context = target.getContext('2d');
+      context.imageSmoothingEnabled = false;
+      context.clearRect(0, 0, 8, 8);
+      context.drawImage(image, 8, 8, 8, 8, 0, 0, 8, 8);
+      context.drawImage(image, 40, 8, 8, 8, 0, 0, 8, 8);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [skin]);
+  return <canvas ref={canvas} className="skin-head" width={8} height={8} style={{ width: size, height: size }} aria-hidden="true" />;
 }

@@ -857,5 +857,9 @@
   "Profile": "Profiles",
   "Client": "Client",
   "AppleSkin": "AppleSkin",
-  "Die originale AppleSkin-Mod: Sättigung, Erschöpfung und Essensvorschau an der Hungerleiste.": "The original AppleSkin mod: saturation, exhaustion and food preview on the hunger bar."
+  "Die originale AppleSkin-Mod: Sättigung, Erschöpfung und Essensvorschau an der Hungerleiste.": "The original AppleSkin mod: saturation, exhaustion and food preview on the hunger bar.",
+  "Skin von {0}": "Skin of {0}",
+  "Neu in 0.1.2": "New in 0.1.2",
+  "Dein Skin": "Your skin",
+  "Deine Spielfigur steht jetzt auf der Startseite.": "Your player now stands on the home page."
 }

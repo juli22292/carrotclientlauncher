@@ -53,6 +53,9 @@ const {
 const {
   ClientMod
 } = require('./client-mod.cjs');
+const {
+  Skins
+} = require('./skins.cjs');
 protocol.registerSchemesAsPrivileged([{
   scheme: 'carrot',
   privileges: {
@@ -70,7 +73,7 @@ if (process.env.CARROT_DATA_DIR) {
   });
   app.setPath('userData', directory);
 }
-let window, store, engine, auth, presence, updates, content, clientMod;
+let window, store, engine, auth, presence, updates, content, clientMod, skins;
 let activeOperations = 0;
 const updateInteractions = new Set();
 const updateControl = new Set([
@@ -168,6 +171,7 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
       content,
       bundleDirs: [path.join(process.resourcesPath || '', 'client-mods'), path.join(__dirname, '..', 'client-mod', 'dist')]
     });
+    skins = new Skins({ root: store.root });
     auth = new Auth(store, emit);
     await auth.init();
     const portable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
@@ -363,6 +367,7 @@ if (!app.requestSingleInstanceLock()) app.quit();else {
       emit('data');
     });
     bind('install', id => engine.install(id));
+    bind('getSkin', () => skins.forAccount(auth.public()));
     bind('getClientMod', () => clientMod.status());
     bind('installClientMod', async (id, config) => {
       const result = await clientMod.install(id, config);
