@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { getLocale, t } from './i18n.js';
 import { loaders, loaderName } from './loaders.js';
-import { PixelCarrot } from './Pixel.jsx';
+import { SkinFigure, useSkin } from './Pixel.jsx';
 import './launcher-layout.css';
 
 export function InstanceImage({ className = '', instance }) {
@@ -90,6 +90,8 @@ export function HomePage({ instances, recent, onCreate, onImport, ...cards }) {
   const featured = instances.find(item => item.id === selectedId) || recent || instances[0];
   const running = featured && cards.status.running.includes(featured.id);
   const busy = cards.pending || cards.activeJob;
+  const skin = useSkin(cards.account);
+  const playerName = cards.account?.name || 'Player001';
   React.useEffect(() => {
     if (!open) return;
     const close = event => { if (!picker.current?.contains(event.target)) setOpen(false); };
@@ -102,8 +104,8 @@ export function HomePage({ instances, recent, onCreate, onImport, ...cards }) {
     <div className="play-floor" aria-hidden="true" />
     <h1 className="play-greeting">{t('Schön, dass du da bist')}<span className="heading-dot">.</span></h1>
     <div className="play-stage">
-      <span className="nametag">{cards.account?.name || t('Nicht angemeldet')}</span>
-      <PixelCarrot size={176} className="play-mascot" />
+      <span className="nametag">{playerName}</span>
+      <SkinFigure skin={skin} scale={9} className="play-mascot" label={t('Skin von {0}', { 0: playerName })} />
       <span className="play-shadow" aria-hidden="true" />
       {featured ? <div className="launch-split" ref={picker}>
         <button className="launch-main" disabled={!!busy || running} onClick={() => cards.onPlay(featured)} aria-label={t('{0} spielen', { 0: featured.name })}>

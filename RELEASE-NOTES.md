@@ -1,11 +1,5 @@
-## CarrotClientLauncher 0.1.1
+## CarrotClientLauncher 0.1.2
 
-**Neuer Pixel-Look.** Der Launcher sieht jetzt mehr nach Minecraft aus: schmale Icon-Leiste links, obere Leiste mit Instanzen und Konto, Pixel-Schriften, eckige Buttons mit Minecraft-Kante und ein eigenes Pixel-Karotten-Maskottchen. Auf **Spielen** startest du über einen großen Button mit Instanzauswahl. Rechts findest du Neuigkeiten und den **Schnellstart** für zuletzt gespielte Profile.
+**Dein Skin auf der Startseite.** Statt der Karotte steht auf **Spielen** jetzt deine Spielfigur. Bist du mit Microsoft angemeldet, lädt der Launcher deinen eigenen Minecraft-Skin (auch schmale Alex-Arme) und merkt ihn sich für den Offline-Betrieb. Ohne Anmeldung siehst du den Standard-Steve mit dem Namen **Player001**. Oben rechts zeigt das Konto jetzt den Kopf deines Skins.
 
-**Profile.** Alle Instanzen stehen als Liste mit **Spielen**, **Mods** und Einstellungen. Rechts filterst du nach Gruppen wie Favoriten, Modpacks oder Modloader.
-
-**AppleSkin.** Statt einer Nachbildung installiert der Launcher jetzt die originale AppleSkin-Mod automatisch mit. Sie lässt sich auf der Seite **Client** an- und ausschalten.
-
-**Automatische Mod-Updates.** Bei jedem Start einer Instanz wird die CarrotClient-Mod auf die neueste Version gebracht, und fehlende Abhängigkeiten wie Fabric API und AppleSkin werden ergänzt.
-
-**Neues Ingame-Menü.** Rechtsshift öffnet ein überarbeitetes Menü mit einer Karte pro Funktion. CarrotClient-Mod 1.1.0.
+**Besser lesbare Schrift.** Kleine Beschriftungen wie Leiste, Buttons, Tabs und Schalter nutzen jetzt eine klarere Pixelschrift in größerer Schrift und mit hellerem Grau. Die kantige Blockschrift bleibt nur noch für große Überschriften wie den Spielen-Button.

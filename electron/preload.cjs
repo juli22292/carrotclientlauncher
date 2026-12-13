@@ -5,7 +5,7 @@ api.getLoaderVersions=(...args)=>ipcRenderer.invoke('carrot:getLoaderVersions',.
 api.importProjectPack=(...args)=>ipcRenderer.invoke('carrot:importProjectPack',...args);
 api.setUpdateInteractionBusy=(token,busy)=>ipcRenderer.invoke('carrot:setUpdateInteractionBusy',token,busy);
 for(const name of ['getContent','toggleContent','removeContent','chooseContentFiles'])api[name]=(...args)=>ipcRenderer.invoke('carrot:'+name,...args);
-for(const name of ['changeInstanceVersion','chooseInstanceImage','getMods','toggleMod','getModUpdates','planProject','installProject','projectVersions','listBackups','createBackup','restoreBackup','getDiagnostics','exportDiagnostics','scanImports','chooseImportFolder','importProfile','chooseModpack','importModpack','prepareProjectPack','getClientMod','installClientMod','removeClientMod','saveClientModConfig'])api[name]=(...args)=>ipcRenderer.invoke('carrot:'+name,...args);
+for(const name of ['changeInstanceVersion','chooseInstanceImage','getMods','toggleMod','getModUpdates','planProject','installProject','projectVersions','listBackups','createBackup','restoreBackup','getDiagnostics','exportDiagnostics','scanImports','chooseImportFolder','importProfile','chooseModpack','importModpack','prepareProjectPack','getClientMod','installClientMod','removeClientMod','saveClientModConfig','getSkin'])api[name]=(...args)=>ipcRenderer.invoke('carrot:'+name,...args);
 api.inspectDroppedModpack=file=>ipcRenderer.invoke('carrot:inspectDroppedModpack',webUtils.getPathForFile(file));
 api.on = (event, callback) => {
   if (!['data', 'status', 'auth', 'game-error', 'update'].includes(event)) return () => {};
