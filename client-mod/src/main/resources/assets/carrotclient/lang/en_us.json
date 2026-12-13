@@ -10,10 +10,6 @@
   "carrotclient.off": "OFF",
   "carrotclient.feature.fullbright": "Fullbright",
   "carrotclient.feature.fullbright.tip": "Everything is bright, even in caves and at night.",
-  "carrotclient.feature.hungerOverlay": "Saturation overlay",
-  "carrotclient.feature.hungerOverlay.tip": "Shows your hidden saturation as a golden outline over the hunger bar.",
-  "carrotclient.feature.foodPreview": "Food preview",
-  "carrotclient.feature.foodPreview.tip": "Shows how much hunger the food in your hand restores.",
   "carrotclient.feature.fpsDisplay": "FPS display",
   "carrotclient.feature.fpsDisplay.tip": "Shows frames per second in the top left.",
   "carrotclient.feature.coordinates": "Coordinates",
@@ -26,5 +22,7 @@
   "carrotclient.feature.toggleSprint.tip": "You sprint automatically while moving forward.",
   "carrotclient.feature.zoom": "Zoom",
   "carrotclient.feature.zoom.tip": "Hold C to zoom in. Use the mouse wheel to change the strength.",
-  "carrotclient.toast.fullbright": "Fullbright: %s"
+  "carrotclient.toast.fullbright": "Fullbright: %s",
+  "carrotclient.menu.mods": "MODS",
+  "carrotclient.menu.hint": "Click to toggle · ESC closes"
 }
