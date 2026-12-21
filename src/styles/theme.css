@@ -1,0 +1,74 @@
+/* CarrotClient pixel look. Flat navy surfaces, square edges, bevelled Minecraft-style buttons, carrot orange accent. */
+:root{
+  --bg:#070b16;--panel:#0c1325;--panel-2:#101a32;--line:#1b2747;--line-2:#2a3b66;--text:#e9edf8;--muted:#a3aed0;
+  --orange:#ff8a3d;--orange-hi:#ffb27a;--orange-lo:#b9501a;--rail:#10204a;--rail-hi:#1a3170;
+  --pixel:'Pixelify Sans',sans-serif;--pixel-display:'Silkscreen',monospace;--pixel-text:'Pixelify Sans',sans-serif;
+  background:var(--bg);color:var(--text)
+}
+body{background:var(--bg)}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.shell{background-color:var(--bg);background-image:radial-gradient(#ffffff26 1px,transparent 1.5px),radial-gradient(#ffffff14 1px,transparent 1.5px);background-size:173px 173px,97px 97px;background-position:11px 37px,61px 5px}
+.pixel-label{font-family:var(--pixel);font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px;font-weight:600}
+h1,h2,.modal>header h2,.empty-state h2{font-family:var(--pixel-text);letter-spacing:0}
+h1{font-size:30px;font-weight:600}
+
+/* Square everything */
+.button,.icon-button,input,select,textarea,.modal,.toast,.search-field,.instance-card,.settings-section,.project-card,.download-row,.empty-state,.info-note,.form-error,.badge,.play-button,.view-toggle,.loader-options>button,.create-preview,.instance-cover,.list-card .instance-cover,.recommend-card,.content-row,.library-groups button,.discover-tabs button,.tab,.toggle,.toggle span{border-radius:2px!important}
+input,select{background:#080e1c;border-color:var(--line-2)}
+input:focus,select:focus{border-color:var(--orange)}
+
+/* Bevelled buttons */
+.button,.pixel-button{font-family:var(--pixel);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.button.primary,.pixel-button.primary,.play-button{background:var(--orange);color:#1b0d03;border:1px solid var(--orange-hi);box-shadow:inset 0 -3px 0 var(--orange-lo);text-shadow:none}
+.button.primary:hover:not(:disabled),.pixel-button.primary:hover:not(:disabled),.play-button:hover:not(:disabled){background:#ff9b55;border-color:#ffc8a0}
+.button.secondary,.pixel-button{background:var(--panel-2);color:var(--text);border:1px solid var(--line-2);box-shadow:inset 0 -3px 0 #070c18}
+.button.secondary:hover:not(:disabled),.pixel-button:hover:not(:disabled){background:#16234a;border-color:#3b5190}
+.button:active:not(:disabled),.pixel-button:active:not(:disabled){box-shadow:none;transform:translateY(1px)}
+.button.primary:disabled{background:#2a2a35;border-color:#3a3a48;color:#777;box-shadow:inset 0 -3px 0 #1a1a22}
+.pixel-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 13px;font-size:11px;border-radius:2px;white-space:nowrap}
+.pixel-button.square{width:34px;padding:0}
+.pixel-button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Cards, sections, misc */
+.instance-card,.settings-section,.project-card,.download-row,.content-panel{background:#0c1325e6;border-color:var(--line)}
+.settings-section-title{background:var(--panel-2);border-color:var(--line)}
+.modal{background:var(--panel);border:2px solid var(--line-2);box-shadow:8px 8px 0 #00000080}
+.modal-backdrop{background:#03060dd9;backdrop-filter:none}
+.toast{background:var(--panel-2);border:2px solid var(--line-2);box-shadow:6px 6px 0 #0008;left:calc(50% + 42px)}
+.download-strip{background:var(--panel-2);border-top:1px solid var(--line-2)}
+.progress-track,.progress-track i{border-radius:0}
+.page-header h1{font-family:var(--pixel-text)}
+.empty-state{background:#0c1325b3;border-color:var(--line-2)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#24345f;border-radius:0}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+.settings-index{scrollbar-width:thin;scrollbar-color:#24345f transparent}
+.settings-index::-webkit-scrollbar{height:4px}
+
+.cm-create{white-space:normal;line-height:1.3;padding:8px 12px}
+/* Mods browser: flat tabs and panels */
+.discover-controls{background:#0c1325e6!important;border:1px solid var(--line)!important;border-radius:0!important}
+.discover-tabs{gap:6px!important}
+.discover-tabs button{font-family:var(--pixel);font-size:13px;text-transform:uppercase;letter-spacing:.5px;border:1px solid var(--line-2)!important;background:var(--panel-2)!important;box-shadow:inset 0 -3px 0 #070c18;font-weight:600}
+.discover-tabs button.active,.discover-tabs button[aria-pressed="true"],.discover-tabs button[aria-selected="true"]{border-color:var(--orange)!important;color:#fff!important;box-shadow:inset 0 -3px 0 var(--orange)}
+.instance-tabs button,.content-filters button{font-family:var(--pixel);text-transform:uppercase;font-size:13px;font-weight:600}
+/* Instance workspace: square panels like the rest */
+[class^="instance-"],[class*=" instance-"],[class^="content-"],[class*=" content-"],.discover-controls,.discover-tabs button,.project-card,.project-row,.result-row,.settings-index,.settings-index a,.settings-index button{border-radius:0!important}
+.instance-heading-image,.instance-artwork-icon img,.instance-heading-bar img{image-rendering:pixelated}
+.shell *,.modal-backdrop *{border-radius:0!important}
+/* 0.1.2 – player skin on the play page, better readable text */
+.shell{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.button,.pixel-button{font-size:12px}
+.button.compact,.modal .button{font-size:12px}
+.pixel-label,.top-button,.rail .rail-item span{letter-spacing:.4px}
+/* Readability: the blocky display font stays for big headlines only (crisp at 16/24 px).
+   Labels use Pixelify Sans in normal case, small details use Inter. */
+.pixel-label,.button,.pixel-button,.rail .rail-item span,.topbar-brand small,.top-button,.top-select select,.groups button,.play-manage,.pixel-search select,.discover-tabs button,.instance-tabs button,.content-filters button,.cm-tags>span,.cm-feature-text strong,.pixel-switch,.cm-install h2{text-transform:none!important;letter-spacing:.2px!important}
+.pixel-label{font-size:14px;color:#c3cbe4}
+.button,.pixel-button,.button.compact,.modal .button{font-size:14px}
+.discover-tabs button,.instance-tabs button,.content-filters button{font-size:15px}
+.cm-feature-text strong{font-size:16px}
+.profile-info p,.quick-open small,.launch-list small,.launch-main small,.groups small,.topbar-version,.topbar-brand small{font-family:Inter,system-ui,sans-serif!important;font-weight:500;letter-spacing:0!important}
+.cm-tags>span,.pixel-switch,.top-select select,.pixel-search select{font-family:Inter,system-ui,sans-serif!important;font-weight:600}
+.cm-tags>span,.pixel-search select{font-size:12px}
+.pixel-switch{font-size:12px}

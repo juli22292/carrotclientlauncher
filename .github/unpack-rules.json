@@ -1,0 +1,54 @@
+{
+  "repository": "juli22292/carrotclientlauncher",
+  "archive": "launcher-src.tgz",
+  "targetBranch": "main",
+  "uploadBranchPrefix": "upload/",
+  "author": {
+    "name": "github-actions[bot]",
+    "email": "41898283+github-actions[bot]@users.noreply.github.com"
+  },
+  "committer": {
+    "name": "github-actions[bot]",
+    "email": "41898283+github-actions[bot]@users.noreply.github.com"
+  },
+  "defaultMessage": "CarrotClientLauncher Quellcode",
+  "maxArchiveBytes": 94371840,
+  "maxUnpackedBytes": 524288000,
+  "allow": [
+    "installer/update-public.pem"
+  ],
+  "protect": [
+    "**/.git",
+    "**/node_modules",
+    "**/.gradle",
+    ".github/workflows/",
+    ".github/unpack-rules.json",
+    "dist/",
+    "release/",
+    "test-results/",
+    ".playwright/",
+    ".codex/",
+    "client-mod/build/",
+    "client-mod/dist/",
+    "client-mod/run/",
+    "client-mod/out/",
+    ".claude/settings.local.json",
+    "**/.env",
+    "**/.env.*",
+    "**/.npmrc",
+    "**/*.pem",
+    "**/*.pfx",
+    "**/*.p12",
+    "**/*.key",
+    "**/id_rsa*",
+    "**/id_ed25519*",
+    "**/*.log",
+    "**/account.bin",
+    "**/offline-profile.json",
+    "**/versions-cache.json",
+    "launcher.json",
+    "launcher-src.tgz",
+    ".unpack-manifest.json",
+    ".unpack-delete"
+  ]
+}

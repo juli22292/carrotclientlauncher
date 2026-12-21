@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "carrotclient",
+  "version": "${version}",
+  "name": "CarrotClient",
+  "description": "Die eigenen Client-Mods des CarrotClientLaunchers: Menü mit Rechtsshift, Fullbright, Zoom, FPS, Koordinaten, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten.",
+  "authors": ["CarrotClient"],
+  "contact": { "homepage": "https://github.com/juli22292/carrotclientlauncher" },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/carrotclient/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.carrotclient.mod.CarrotClient"]
+  },
+  "mixins": ["carrotclient.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21"
+  }
+}

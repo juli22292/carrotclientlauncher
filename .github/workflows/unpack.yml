@@ -1,0 +1,260 @@
+# Publishes a source archive uploaded with `node scripts/upload-source.cjs`.
+#
+# The script pushes the archive as one commit to a temporary branch upload/<...>.
+# This workflow validates the archive, unpacks it on top of main, removes the
+# archive, commits the result as github-actions[bot] (author and committer, like
+# Therealflutlup/novara-client) and pushes it to main. The temporary branch is
+# deleted afterwards, so only the bot commit stays in the permanent history.
+#
+# Pushes made with GITHUB_TOKEN never start workflows, so this cannot loop.
+name: Unpack launcher source
+
+on:
+  push:
+    branches: ['upload/**']
+    paths: ['launcher-src.tgz']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unpack-main
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    env:
+      ARCHIVE: launcher-src.tgz
+      BRANCH: ${{ github.ref_name }}
+      TARGET: main
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check upload
+        id: check
+        run: |
+          git fetch --no-tags --depth=1 origin "+refs/heads/$TARGET:refs/remotes/origin/$TARGET"
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "No $ARCHIVE in this commit, nothing to unpack."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "present=true" >> "$GITHUB_OUTPUT"
+          jq -e --arg a "$ARCHIVE" --arg r "$REPOSITORY" --arg t "$TARGET" \
+            '.archive == $a and .targetBranch == $t and (.repository | ascii_downcase) == ($r | ascii_downcase)' \
+            .github/unpack-rules.json > /dev/null \
+            || { echo "::error::.github/unpack-rules.json does not belong to $REPOSITORY / $ARCHIVE / $TARGET."; exit 1; }
+
+      - name: Validate and unpack archive
+        id: unpack
+        if: steps.check.outputs.present == 'true'
+        run: |
+          set +e
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys, tarfile
+
+          rules = json.load(open('.github/unpack-rules.json', encoding='utf-8'))
+          archive = os.environ['ARCHIVE']
+          branch = os.environ['BRANCH']
+          target = os.environ['TARGET']
+          META = {'.unpack-manifest.json', '.unpack-delete'}
+
+          def reject(reason):
+              open(os.environ['RUNNER_TEMP'] + '/reject-reason', 'w').write(reason)
+              print('::error::Upload rejected: ' + reason)
+              sys.exit(2)
+
+          def git(*args):
+              return subprocess.run(['git', *args], check=True, capture_output=True, text=True).stdout
+
+          def glob_re(g):
+              return re.compile('^' + ''.join('[^/]*' if c == '*' else '[^/]' if c == '?' else re.escape(c) for c in g) + '$')
+
+          def protected(path):
+              if path in rules['allow']:
+                  return False
+              segs = path.split('/')
+              for pat in rules['protect']:
+                  if pat.startswith('**/'):
+                      r = glob_re(pat[3:])
+                      if any(r.match(s) for s in segs):
+                          return True
+                  elif pat.endswith('/'):
+                      if path.startswith(pat) or path + '/' == pat:
+                          return True
+                  elif glob_re(pat).match(path):
+                      return True
+              return False
+
+          def clean(name):
+              if not name or '\\' in name or ':' in name or name.startswith('/') or any(ord(c) < 32 for c in name):
+                  reject(f'invalid path {name!r}')
+              parts = [p for p in name.split('/') if p not in ('', '.')]
+              if any(p == '..' for p in parts):
+                  reject(f'path leaves the repository: {name!r}')
+              return '/'.join(parts)
+
+          # The upload commit must add the archive and nothing else, on top of the
+          # commit the archive was built from. Anything else could overwrite work.
+          head = git('rev-parse', 'HEAD').strip()
+          parents = git('rev-list', '--parents', '-n', '1', 'HEAD').split()[1:]
+          if len(parents) != 1:
+              reject('the upload commit must have exactly one parent')
+          parent = parents[0]
+          changed = git('diff', '--name-only', parent, head).split('\n')
+          changed = [c for c in changed if c]
+          if changed != [archive]:
+              reject('the upload commit changes other files as well: ' + ', '.join(changed[:10]))
+
+          size = os.path.getsize(archive)
+          if size > rules['maxArchiveBytes']:
+              reject(f'archive is {size} bytes, limit {rules["maxArchiveBytes"]}')
+
+          try:
+              tar = tarfile.open(archive, 'r:gz')
+              members = tar.getmembers()
+          except Exception as e:
+              reject(f'archive is not a readable .tar.gz ({e})')
+
+          files, meta, total = [], {}, 0
+          for m in members:
+              if m.type in (tarfile.XHDTYPE, tarfile.XGLTYPE):
+                  continue
+              name = clean(m.name)
+              if not name:
+                  continue
+              if m.isdir():
+                  if protected(name):
+                      reject(f'protected directory in archive: {name}')
+                  continue
+              if not m.isfile():
+                  reject(f'only regular files are allowed, {name} is not one')
+              if name in META:
+                  meta[name] = tar.extractfile(m).read().decode('utf-8')
+                  continue
+              if protected(name):
+                  reject(f'protected file in archive: {name}')
+              total += m.size
+              files.append((m, name))
+          if total > rules['maxUnpackedBytes']:
+              reject(f'unpacked size {total} exceeds limit {rules["maxUnpackedBytes"]}')
+
+          try:
+              manifest = json.loads(meta.get('.unpack-manifest.json', ''))
+          except ValueError:
+              reject('archive has no valid .unpack-manifest.json')
+          if manifest.get('repository', '').lower() != rules['repository'].lower():
+              reject(f'archive was built for {manifest.get("repository")!r}')
+          if manifest.get('branch') != target:
+              reject(f'archive targets branch {manifest.get("branch")!r}, only {target!r} is allowed')
+          if manifest.get('upload') != branch:
+              reject(f'archive was built for upload branch {manifest.get("upload")!r}, pushed to {branch!r}')
+          if manifest.get('base') != parent:
+              reject(f'archive was built on {manifest.get("base")!r} but the upload commit sits on {parent}')
+          # Never overwrite newer work: the upload must sit exactly on the current target branch.
+          current = git('rev-parse', 'refs/remotes/origin/' + target).strip()
+          if parent != current:
+              reject(f'{target} is now at {current[:7]}, the archive was built on {parent[:7]}; '
+                     'sync and upload again')
+
+          deletions = []
+          for line in meta.get('.unpack-delete', '').split('\n'):
+              if not line:
+                  continue
+              path = clean(line)
+              if protected(path):
+                  reject(f'deleting protected path {path} is not allowed')
+              deletions.append(path)
+
+          for m, name in files:
+              m.name = name
+              tar.extract(m, '.', filter='data')
+          tar.close()
+
+          if deletions:
+              with open(os.environ['RUNNER_TEMP'] + '/deletions', 'wb') as f:
+                  f.write(b'\0'.join(p.encode('utf-8') for p in deletions) + b'\0')
+
+          message = manifest.get('message') or rules['defaultMessage']
+          lines = [re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', l).rstrip() for l in message.replace('\r', '').split('\n')]
+          lines = [l for l in lines if not re.match(r'(?i)^\s*(co-authored-by|claude-session)\s*:', l)]
+          subject = (lines[0] if lines and lines[0] else rules['defaultMessage'])[:100]
+          body = '\n'.join(lines[1:]).strip()[:4000]
+          with open(os.environ['RUNNER_TEMP'] + '/message', 'w', encoding='utf-8') as f:
+              f.write(subject + ('\n\n' + body if body else '') + '\n')
+          print(f'Unpacked {len(files)} files, {len(deletions)} deletions.')
+          PY
+          status=$?
+          if [ "$status" = 2 ]; then echo "rejected=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$status"
+
+      - name: Commit to main as github-actions[bot]
+        id: commit
+        if: steps.check.outputs.present == 'true' && steps.unpack.outputs.rejected != 'true'
+        run: |
+          set -euo pipefail
+          before_version="$(git show "origin/$TARGET:package.json" 2>/dev/null | jq -r '.version // empty' || true)"
+          # Same identity as novara-client, set only in this runner checkout.
+          git config user.name "$(jq -r .committer.name .github/unpack-rules.json)"
+          git config user.email "$(jq -r .committer.email .github/unpack-rules.json)"
+          export GIT_AUTHOR_NAME="$(jq -r .author.name .github/unpack-rules.json)"
+          export GIT_AUTHOR_EMAIL="$(jq -r .author.email .github/unpack-rules.json)"
+
+          # Drop the upload commit, keep its parent (= main) as the base of the new commit.
+          git reset -q --soft HEAD^
+          git rm -q --cached -- "$ARCHIVE"
+          rm -f -- "$ARCHIVE"
+          if [ -f "$RUNNER_TEMP/deletions" ]; then
+            git --literal-pathspecs rm -r -q --ignore-unmatch --pathspec-from-file="$RUNNER_TEMP/deletions" --pathspec-file-nul
+          fi
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Archive matches $TARGET, no new commit."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --cached --stat | tail -n 1
+          git commit -q -F "$RUNNER_TEMP/message"
+          git log -1 --format='Author:    %an <%ae>%nCommitter: %cn <%ce>%n%s'
+          # Fast-forward only: if main moved meanwhile, the push is refused and nothing is overwritten.
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+          after_version="$(jq -r '.version // empty' package.json 2>/dev/null || true)"
+          echo "before_version=$before_version" >> "$GITHUB_ENV"
+          echo "after_version=$after_version" >> "$GITHUB_ENV"
+
+      - name: Remove temporary upload branch
+        if: always()
+        run: |
+          case "$BRANCH" in upload/*) git push origin --delete "refs/heads/$BRANCH" || echo "::warning::Could not delete $BRANCH";; esac
+
+      - name: Report rejected upload
+        if: steps.unpack.outputs.rejected == 'true'
+        run: |
+          echo "::error::Upload rejected, nothing was published: $(cat "$RUNNER_TEMP/reject-reason")"
+          exit 1
+
+      # Pushes made with GITHUB_TOKEN do not start other workflows, so the release
+      # is started explicitly, and only when the version in package.json changed.
+      - name: Start Windows release
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$after_version" ] && [ "$before_version" != "$after_version" ]; then
+            echo "Version $before_version -> $after_version, starting Windows release."
+            gh workflow run release.yml --ref "$TARGET"
+          else
+            echo "Version unchanged ($after_version), no release."
+          fi

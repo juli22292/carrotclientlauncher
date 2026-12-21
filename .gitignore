@@ -1,0 +1,20 @@
+node_modules/
+dist/
+release/
+test-results/
+.playwright/
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+!installer/update-public.pem
+account.bin
+offline-profile.json
+launcher.json
+versions-cache.json
+.codex/
+
+# Source upload archive (scripts/upload-source.cjs)
+launcher-src.tgz
