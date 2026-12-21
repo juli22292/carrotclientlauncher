@@ -8,7 +8,7 @@ export function InstanceImage({ className = '', instance }) {
   const image = className.includes('thumbnail')
     ? instance?.icon || instance?.cover
     : instance?.cover;
-  return <img className={`instance-image ${className}`} src={image || './instance-landscape.png'} alt="" />;
+  return <img className={`instance-image ${className}`} src={image || './instance-landscape.webp'} alt="" />;
 }
 
 export function PageHeader({ title, children }) {
@@ -56,14 +56,14 @@ export function InstanceCard({ instance, running, pending, disabled, account, li
   </article>;
 }
 
-export function InstanceCards({ entries, status, pending, activeJob, account, list, onOpen, onPlay }) {
+export function InstanceCards({ entries, status, pending, instanceBusy, account, list, onOpen, onPlay }) {
   return <div className={`instance-grid launcher-card-grid ${list ? 'list-view' : ''}`}>
     {entries.map(instance => <InstanceCard
       key={instance.id}
       instance={instance}
-      pending={pending === instance.id}
+      pending={pending.includes(instance.id)}
       running={status.running.includes(instance.id)}
-      disabled={!!pending || !!activeJob}
+      disabled={instanceBusy(instance.id)}
       account={account}
       list={list}
       onOpen={() => onOpen(instance)}

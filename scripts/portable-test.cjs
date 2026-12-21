@@ -32,7 +32,7 @@ async function main(){
     await page.getByPlaceholder('Zum Beispiel: Meine Survival-Welt').pressSequentially('EXE-Test');
     await page.getByRole('button',{name:'Instanz erstellen',exact:true}).click();
     await page.getByRole('heading',{name:'EXE-Test',exact:true}).waitFor();
-    assert.equal(await page.locator('.instance-cover .instance-image').getAttribute('src'),'./instance-landscape.png');
+    assert.equal(await page.locator('.instance-cover .instance-image').getAttribute('src'),'./instance-landscape.webp');
     assert.equal((await page.evaluate(()=>window.carrot.getData())).instances[0].name,'EXE-Test');
     const blocked=await page.evaluate(async()=>{const d=await window.carrot.getData();try{await window.carrot.launch(d.instances[0].id);return false;}catch{return true;}});
     assert.equal(blocked,true);assert.equal((await page.evaluate(()=>window.carrot.getData())).status.jobs.length,0);

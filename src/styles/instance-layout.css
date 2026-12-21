@@ -47,7 +47,7 @@
 .instance-workspace .instance-heading-bar::before {
   z-index: -1;
   content: '';
-  background: linear-gradient(90deg, var(--panel) 8%, #141621f5 33%, #0e0f1783 100%);
+  background: #0e0f17b3;
 }
 
 .instance-identity {

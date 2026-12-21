@@ -4,8 +4,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
+import de.carrotclient.mod.compat.Compat;
 import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
@@ -18,10 +19,10 @@ public final class CarrotHud {
 
     private CarrotHud() {}
 
-    public static void render(DrawContext context, RenderTickCounter counter) {
+    public static void render(DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         PlayerEntity player = client.player;
-        if (player == null || client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
+        if (player == null || client.options.hudHidden || Compat.debugHudShown(client)) return;
         TextRenderer text = client.textRenderer;
         int bottom = renderInfo(context, client, player, text);
         if (Feature.KEYSTROKES.enabled()) renderKeystrokes(context, client, text, bottom + 4);
@@ -76,7 +77,7 @@ public final class CarrotHud {
 
     private static void renderArmor(DrawContext context, PlayerEntity player, TextRenderer text) {
         List<ItemStack> stacks = new ArrayList<>();
-        for (int slot = 3; slot >= 0; slot--) stacks.add(player.getInventory().getArmorStack(slot));
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) stacks.add(player.getEquippedStack(slot));
         stacks.add(player.getMainHandStack());
         int visible = (int) stacks.stream().filter(stack -> !stack.isEmpty()).count();
         if (visible == 0) return;
@@ -84,7 +85,7 @@ public final class CarrotHud {
         for (ItemStack stack : stacks) {
             if (stack.isEmpty()) continue;
             context.drawItem(stack, 4, y);
-            context.drawItemInSlot(text, stack, 4, y);
+            Compat.drawItemOverlay(context, text, stack, 4, y);
             if (stack.isDamageable()) {
                 int left = stack.getMaxDamage() - stack.getDamage();
                 float share = left / (float) stack.getMaxDamage();

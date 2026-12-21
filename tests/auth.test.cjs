@@ -45,7 +45,7 @@ test('successful Microsoft, Xbox and Minecraft login verifies ownership and stor
   assert.deepEqual(f.auth.public(),profile);
   const sealed=await fs.readFile(f.auth.file);
   assert.equal(sealed.includes(Buffer.from('refresh-test')),false);
-  const saved=JSON.parse(f.services.storage.decryptString(sealed));
+  const stored=JSON.parse(f.services.storage.decryptString(sealed));assert.equal(stored.version,2);assert.equal(stored.active,profile.id);const saved=stored.accounts[0];
   assert.equal(saved.clientId,MICROSOFT_CLIENT_ID);assert.equal(saved.ownsGame,true);
   const publicEvents=JSON.stringify(f.events);
   for(const secret of ['private-device-token','microsoft-access-test','refresh-test','minecraft-access-test'])assert.equal(publicEvents.includes(secret),false);
@@ -184,4 +184,29 @@ test('unavailable secure storage and absent accounts block authentication and pl
   await assert.rejects(f.auth.begin(),error=>error.code==='STORAGE_UNAVAILABLE');assert.equal(f.requests.length,0);
   await assert.rejects(f.auth.session(),error=>error.code==='LOGIN_REQUIRED');
   assert.equal(oauthError({error_codes:[7000218]}).code,'PUBLIC_CLIENT_REQUIRED');
+});
+
+test('several Microsoft accounts are stored, switched and removed one by one',async t=>{
+  const f=await fixture(t);
+  const account=(id,name)=>({id,name,xuid:'',accessToken:'access-'+name,refreshToken:'refresh-'+name,expires:Date.now()+3600000,ownsGame:true,clientId:MICROSOFT_CLIENT_ID});
+  const first=account('11111111111111111111111111111111','FirstOne'),second=account('22222222222222222222222222222222','SecondOne');
+  await f.auth.persist(first,[first]);f.auth.accounts=[first];f.auth.account=first;
+  const both=f.auth.withAccount(second);await f.auth.persist(second,both);f.auth.accounts=both;f.auth.account=second;
+  const reloaded=new Auth({root:f.root},()=>{},f.services);await reloaded.init();
+  assert.deepEqual(reloaded.accountsPublic().map(a=>[a.name,a.active]),[['SecondOne',true],['FirstOne',false]]);
+  assert.equal(reloaded.public().name,'SecondOne');
+  await reloaded.switchAccount(first.id);assert.equal(reloaded.public().name,'FirstOne');
+  assert.equal((await reloaded.session()).accessToken,'access-FirstOne');
+  const again=new Auth({root:f.root},()=>{},f.services);await again.init();assert.equal(again.public().name,'FirstOne');
+  await again.removeAccount(first.id);assert.equal(again.public().name,'SecondOne');assert.equal(again.accounts.length,1);
+  await assert.rejects(again.switchAccount(first.id),error=>error.code==='ACCOUNT_NOT_FOUND');
+  await again.removeAccount(second.id);assert.equal(again.public(),null);await assert.rejects(fs.stat(again.file),{code:'ENOENT'});
+});
+
+test('a session stored by version 1.0.0 is still accepted',async t=>{
+  const f=await fixture(t);
+  const old={...profile,xuid:'',accessToken:'old-access',refreshToken:'old-refresh',expires:Date.now()+3600000,ownsGame:true,clientId:MICROSOFT_CLIENT_ID};
+  await fs.writeFile(f.auth.file,f.services.storage.encryptString(JSON.stringify(old)));
+  const reloaded=new Auth({root:f.root},()=>{},f.services);await reloaded.init();
+  assert.deepEqual(reloaded.public(),profile);assert.equal(reloaded.accountsPublic().length,1);
 });

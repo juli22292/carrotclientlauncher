@@ -192,7 +192,7 @@ export default function Discover({
             <p className="discover-pack-note"><Layers3 size={17} /> {t('Ein Modpack wird eine neue Instanz')}</p>
           ) : contextual && instance ? (
             <div className="discovery-fixed-target discover-destination" aria-label={t('Aktive Zielinstanz')}>
-              <img src={instance.icon || instance.cover || './instance-landscape.png'} alt="" />
+              <img src={instance.icon || instance.cover || './instance-landscape.webp'} alt="" />
               <div><strong>{instance.name}</strong><span>Minecraft {instance.version} · {loaderName(instance.loader)}</span></div>
               <LockKeyhole size={15} aria-hidden="true" />
             </div>

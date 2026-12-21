@@ -1,7 +1,8 @@
 // Instances: versions, creation, editing, installation, starting, backups and diagnostics.
 const fs = require('node:fs/promises');
 const { dialog, nativeImage } = require('electron');
-const { report } = require('../core/diagnostics.cjs');
+const path = require('node:path');
+const { report, redact, tail } = require('../core/diagnostics.cjs');
 
 module.exports = function registerInstances({ bind }, ctx) {
   const { store, engine, content } = ctx;
@@ -46,7 +47,7 @@ module.exports = function registerInstances({ bind }, ctx) {
     return value;
   });
   bind('removeInstance', async id => {
-    if (engine.running.has(id) || engine.starting.has(id) || engine.busy?.instanceId === id) throw new Error('Beende zuerst das Spiel bzw. den Download.');
+    if (engine.running.has(id) || engine.starting.has(id) || engine.busy?.instanceId === id || engine.installs.has(id)) throw new Error('Beende zuerst das Spiel bzw. den Download.');
     await store.remove(id);
     ctx.emit('data');
   });
@@ -58,13 +59,29 @@ module.exports = function registerInstances({ bind }, ctx) {
     if (store.data.settings.minimizeOnLaunch) ctx.window().minimize();
     return result;
   });
-  bind('cancelDownload', () => engine.cancel());
+  bind('cancelDownload', jobId => engine.cancel(typeof jobId === 'string' ? jobId : undefined));
 
   bind('listBackups', id => content.backups.list(id));
   bind('createBackup', id => content.task(id, 'Spieldaten werden gesichert', signal => content.backups.create(id, 'Manuelle Sicherung', signal)));
   bind('restoreBackup', (id, key) => content.task(id, 'Sicherung wird wiederhergestellt', signal => content.backups.restore(id, key, signal)));
 
-  const secrets = () => [ctx.auth.account?.accessToken, ctx.auth.account?.refreshToken, ctx.auth.account?.id, ctx.auth.account?.name, ctx.auth.account?.xuid, ctx.auth.offline?.name, store.root];
+  const secrets = () => [...ctx.auth.accounts.flatMap(a => [a.accessToken, a.refreshToken, a.id, a.name, a.xuid]), ctx.auth.offline?.name, store.root];
+  bind('getLiveLog', id => { store.instance(id); return engine.liveLog(id); });
+  bind('listGameLogs', async id => {
+    const folder = path.join(store.directory(id), 'launcher-logs');
+    const names = await fs.readdir(folder).catch(() => []);
+    const logs = [];
+    for (const name of names.filter(n => /^game-[\w-]+\.log$/.test(n)).sort().reverse()) {
+      const stat = await fs.stat(path.join(folder, name)).catch(() => null);
+      if (stat?.isFile()) logs.push({ name, size: stat.size, date: stat.mtimeMs });
+    }
+    return logs;
+  });
+  bind('readGameLog', async (id, name) => {
+    if (name === 'launcher-game.log') return redact(await tail(path.join(store.directory(id), name)), secrets());
+    if (typeof name !== 'string' || !/^game-[\w-]+\.log$/.test(name)) throw new Error('Ungültiger Dateipfad.');
+    return redact(await tail(path.join(store.directory(id), 'launcher-logs', name)), secrets());
+  });
   bind('getDiagnostics', id => report(store, id, secrets()));
   bind('exportDiagnostics', async id => {
     const result = await dialog.showSaveDialog(ctx.window(), {

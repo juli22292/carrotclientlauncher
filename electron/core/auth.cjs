@@ -5,6 +5,7 @@ const { MICROSOFT_CLIENT_ID } = require('./config.cjs');
 const SCOPE = 'XboxLive.signin offline_access';
 const OAUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/';
 const MINECRAFT = 'https://api.minecraftservices.com';
+const MAX_ACCOUNTS = 8;
 
 class AuthError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -46,7 +47,7 @@ class Auth {
     this.fetch = services.fetch || ((...args) => global.fetch(...args));
     this.delay = services.delay || require('node:timers/promises').setTimeout;
     this.now = services.now || Date.now;
-    this.account = null; this.offline = null; this.offlineActive = false; this.offlineFile = path.join(store.root, 'offline-profile.json');
+    this.account = null; this.accounts = []; this.offline = null; this.offlineActive = false; this.offlineFile = path.join(store.root, 'offline-profile.json');
     this.pending = null; this.refreshing = null; this.revision = 0;
     this.writes = Promise.resolve(); this.loginState = { state: 'idle' };
   }
@@ -58,10 +59,39 @@ class Auth {
     try {
       if (!this.storage.isEncryptionAvailable()) return;
       const saved = JSON.parse(this.storage.decryptString(await fs.readFile(this.file)));
-      if (saved.clientId === MICROSOFT_CLIENT_ID && saved.ownsGame === true && typeof saved.refreshToken === 'string' && saved.refreshToken && /^[a-f0-9]{32}$/i.test(saved.id || '') && /^[A-Za-z0-9_]{3,16}$/.test(saved.name || '') && typeof saved.accessToken === 'string' && saved.accessToken && saved.accessToken !== '0' && Number.isFinite(saved.expires)) this.account = saved;
+      // Version 1 stored a single account, version 2 a list with the active one.
+      const list = Array.isArray(saved.accounts) ? saved.accounts : [saved];
+      const valid = account => account && account.clientId === MICROSOFT_CLIENT_ID && account.ownsGame === true && typeof account.refreshToken === 'string' && account.refreshToken && /^[a-f0-9]{32}$/i.test(account.id || '') && /^[A-Za-z0-9_]{3,16}$/.test(account.name || '') && typeof account.accessToken === 'string' && account.accessToken && account.accessToken !== '0' && Number.isFinite(account.expires);
+      this.accounts = list.filter(valid).filter((a, i, all) => all.findIndex(b => b.id === a.id) === i).slice(0, MAX_ACCOUNTS);
+      this.account = this.accounts.find(a => a.id === saved.active) || this.accounts[0] || null;
     } catch {}
   }
   microsoftPublic() { return this.account ? { name: this.account.name, id: this.account.id } : null; }
+  accountsPublic() { return this.accounts.map(a => ({ name: a.name, id: a.id, active: a === this.account && !this.offlineActive })); }
+  // The stored list with one account added or refreshed; the newest login comes first.
+  withAccount(account) { return account ? [account, ...this.accounts.filter(a => a.id !== account.id)].slice(0, MAX_ACCOUNTS) : this.accounts.slice(); }
+  async switchAccount(id) {
+    const account = this.accounts.find(a => a.id === id);
+    if (!account) throw new AuthError('ACCOUNT_NOT_FOUND', 'Dieses Konto ist nicht mehr gespeichert. Bitte melde dich erneut an.');
+    this.cancel(); const revision = ++this.revision; this.refreshing?.controller.abort();
+    if (this.offlineActive) await this.persistOffline(this.offline, false);
+    await this.persist(account, this.accounts);
+    if (revision !== this.revision) throw new AuthError('CANCELLED', 'Profilwechsel abgebrochen.');
+    this.offlineActive = false; this.account = account;
+    this.stateChanged({ state: 'connected', account: this.public() }); this.emit('data');
+    return this.public();
+  }
+  async removeAccount(id) {
+    const known = this.account && !this.accounts.includes(this.account) ? this.withAccount(this.account) : this.accounts;
+    if (!known.some(a => a.id === id)) return this.public();
+    this.cancel(); this.revision++; this.refreshing?.controller.abort();
+    const accounts = known.filter(a => a.id !== id);
+    const active = this.account?.id === id ? accounts[0] || null : this.account;
+    await this.persist(active, accounts);
+    this.accounts = accounts; this.account = active;
+    this.stateChanged({ state: 'idle' }); this.emit('data');
+    return this.public();
+  }
   offlinePublic() { return this.offline ? { name: this.offline.name, id: this.offline.id, type: 'offline' } : null; }
   public() { return this.offlineActive ? this.offlinePublic() : this.microsoftPublic(); }
   persistOffline(profile, active = false) {
@@ -91,8 +121,9 @@ class Auth {
   }
   state() { return this.loginState; }
   stateChanged(value) { this.loginState = value; this.emit('auth', value); }
-  persist(account) {
-    const value = account ? JSON.stringify(account) : null;
+  persist(account, accounts = this.withAccount(account)) {
+    const list = account ? accounts : [];
+    const value = list.length ? JSON.stringify({ version: 2, active: account.id, accounts: list }) : null;
     const next = this.writes.catch(() => {}).then(async () => {
       if (!value) { await fs.rm(this.file, { force: true }); await fs.rm(this.file + '.tmp', { force: true }); return; }
       if (!this.storage.isEncryptionAvailable()) throw new AuthError('STORAGE_UNAVAILABLE', 'Windows kann die Anmeldung gerade nicht sicher speichern. Bitte versuche es nach einem Windows-Neustart erneut.');
@@ -192,7 +223,8 @@ class Auth {
     const refreshToken = token.refresh_token || previous?.refreshToken;
     if (!refreshToken) throw new AuthError('INVALID_RESPONSE', 'Microsoft hat keine erneuerbare Sitzung übermittelt. Starte die Anmeldung erneut.');
     const candidate = { name: profile.name, id: profile.id, xuid, accessToken: mc.access_token, refreshToken, expires: this.now() + Number(mc.expires_in) * 1000, ownsGame: true, clientId: MICROSOFT_CLIENT_ID };
-    active(); await this.persist(candidate); active(); this.account = candidate;
+    const accounts = this.withAccount(candidate);
+    active(); await this.persist(candidate, accounts); active(); this.account = candidate; this.accounts = accounts;
     return candidate;
   }
   async session() {
@@ -204,7 +236,7 @@ class Auth {
     const promise = (async () => {
       const { ok, data } = await this.request(OAUTH + 'token', { body: { grant_type: 'refresh_token', client_id: MICROSOFT_CLIENT_ID, refresh_token: previous.refreshToken, scope: SCOPE }, form: true, signal: controller.signal });
       if (!ok) {
-        if (data.error === 'invalid_grant' && revision === this.revision) await this.logout();
+        if (data.error === 'invalid_grant' && revision === this.revision) await this.removeAccount(previous.id);
         throw oauthError(data);
       }
       return requireAccount(await this.exchange(data, controller.signal, revision, previous));
@@ -215,13 +247,13 @@ class Auth {
   cancel() {
     const pending = this.pending; if (!pending) return;
     this.revision++; pending.abort(); this.pending = null;
-    this.persist(this.account).catch(() => {});
+    this.persist(this.account, this.accounts).catch(() => {});
     this.stateChanged({ state: 'idle' });
   }
   async logout() {
     this.cancel(); this.revision++; this.refreshing?.controller.abort();
-    this.account = null; this.offline = null; this.offlineActive = false;
-    await this.persist(null); await this.persistOffline(null);
+    this.account = null; this.accounts = []; this.offline = null; this.offlineActive = false;
+    await this.persist(null, []); await this.persistOffline(null);
     this.stateChanged({ state: 'idle' }); this.emit('data');
   }
 }

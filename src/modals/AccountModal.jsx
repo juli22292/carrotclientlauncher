@@ -1,6 +1,6 @@
 import { t, getLocale } from '../lib/i18n.js';
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, CircleAlert, Copy, ExternalLink, LoaderCircle, LogIn, LogOut, ShieldCheck, UserRound, WifiOff } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, Copy, ExternalLink, LoaderCircle, LogIn, LogOut, Plus, ShieldCheck, Trash2, UserRound, WifiOff } from 'lucide-react';
 const api = window.carrot;
 const message = error => error.message.replace(/^Error invoking remote method '[^']+': Error: /, '');
 function MicrosoftMark() {
@@ -77,10 +77,14 @@ export function AccountModal({
       notify(t("Der Code konnte nicht kopiert werden. Du kannst ihn auf der Microsoft-Seite von Hand eingeben."), true);
     }
   };
+  const accounts = data.microsoftAccounts || (microsoft ? [{ ...microsoft, active: data.account?.type !== 'offline' }] : []);
+  // Signs out only the shown Microsoft account; other saved accounts stay available.
   const logout = async () => {
     setBusy(true);
     try {
-      await api.logout();
+      if (data.account?.type === 'offline') await api.useMicrosoft();
+      else if (microsoft) await api.removeAccount(microsoft.id);
+      else await api.logout();
       close();
       notify(t("Du bist abgemeldet."));
     } catch (error) {
@@ -114,6 +118,28 @@ export function AccountModal({
       await api.useOffline(offlineName);
     } catch (error) {
       setOfflineError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const switchTo = async account => {
+    setBusy(true);
+    try {
+      await api.switchAccount(account.id);
+      notify(t("Du spielst jetzt als {0}.", { 0: account.name }));
+    } catch (error) {
+      notify(message(error), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async account => {
+    setBusy(true);
+    try {
+      await api.removeAccount(account.id);
+      notify(t("{0} wurde entfernt.", { 0: account.name }));
+    } catch (error) {
+      notify(message(error), true);
     } finally {
       setBusy(false);
     }
@@ -152,6 +178,16 @@ export function AccountModal({
       <div className="account-modal-profile"><div className="avatar large"><span /><i /><b /></div><div><h3>{microsoft.name}</h3><p>{t("Microsoft-Konto · Minecraft: Java Edition")}</p></div><ShieldCheck size={23} /></div>
       <div className="account-verified"><Check size={15} />{t(" Minecraft-Lizenz und Java-Profil geprüft")}</div>
       <p className="modal-paragraph">{t("Deine Microsoft-Anmeldung wird beim Spielen automatisch erneuert.")}</p>
+      {accounts.length > 1 && <div className="account-list" role="list" aria-label={t("Gespeicherte Konten")}>
+        {accounts.map(account => <div className="account-row" role="listitem" key={account.id}>
+          <UserRound size={16} />
+          <strong>{account.name}</strong>
+          {account.id === microsoft.id ? <span className="account-active">{t("Aktiv")}</span>
+            : <button type="button" className="button secondary compact" disabled={busy} onClick={() => switchTo(account)}>{t("Wechseln")}</button>}
+          <button type="button" className="icon-button tiny" disabled={busy} onClick={() => remove(account)} aria-label={t("{0} entfernen", { 0: account.name })} title={t("{0} entfernen", { 0: account.name })}><Trash2 size={15} /></button>
+        </div>)}
+      </div>}
+      <button type="button" className="text-button add-account" disabled={busy} onClick={begin}><Plus size={15} />{t("Weiteres Microsoft-Konto hinzufügen")}</button>
 
     </> : waiting ? <>
       <div className="login-step"><span>1</span><div><h3>{t("Kopiere deinen Anmeldecode")}</h3><p>{t("Dieser Code verbindet ausschließlich deine aktuelle Anmeldung.")}</p></div></div>

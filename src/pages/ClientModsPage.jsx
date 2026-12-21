@@ -27,10 +27,13 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
   const [selected, setSelected] = useState('');
   const [config, setConfig] = useState(defaults);
   const [working, setWorking] = useState('');
+  const [newVersion, setNewVersion] = useState('');
   const load = () => api.getClientMod().then(next => { setState(next); setError(''); return next; }).catch(e => setError(cleanError(e)));
   useEffect(() => { load(); }, [refreshKey]);
 
   const bundle = state?.bundle;
+  const versions = bundle?.versions || (bundle ? [bundle.minecraft] : []);
+  const createVersion = versions.includes(newVersion) ? newVersion : bundle?.minecraft;
   const entries = state ? instances.map(instance => ({ instance, ...(state.instances.find(item => item.id === instance.id) || {}) })) : [];
   const compatible = entries.filter(entry => entry.compatible);
   const current = compatible.find(entry => entry.instance.id === selected) || compatible.find(entry => entry.installed) || compatible[0];
@@ -60,7 +63,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
     return next;
   });
   const createInstance = () => act('create', async () => {
-    const created = await api.createInstance({ name: 'CarrotClient ' + bundle.minecraft, version: bundle.minecraft, loader: 'fabric', color: 'clay' });
+    const created = await api.createInstance({ name: 'CarrotClient ' + createVersion, version: createVersion, loader: 'fabric', color: 'clay' });
     setSelected(created.id);
     const next = await api.installClientMod(created.id, config);
     notify(t('„{0}“ wurde mit den CarrotClient-Mods erstellt.', { 0: created.name }));
@@ -70,7 +73,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
 
   return <section className="launcher-page client-mods-page">
     <header className="cm-hero">
-      <img className="hero-landscape" src="./instance-landscape.png" alt="" />
+      <img className="hero-landscape" src="./instance-landscape.webp" alt="" />
       <div className="cm-hero-shade" />
       <div className="cm-hero-copy">
         <span className="pixel-label">{t('Eigene Client-Mods')}</span>
@@ -78,7 +81,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
         <p>{t('Fullbright, AppleSkin, Zoom und mehr. Im Spiel öffnest du das Menü jederzeit mit Rechtsshift. Bei jedem Start werden die Mods automatisch aktualisiert.')}</p>
         <div className="cm-tags">
           <span>Fabric</span>
-          <span>Minecraft {bundle?.minecraft || '…'}</span>
+          <span>Minecraft {versions.length ? versions.join(' · ') : '…'}</span>
           {bundle?.available && <span>v{bundle.version}</span>}
           <span><kbd>⇧ {t('Rechts')}</kbd> {t('Menü')}</span>
           <span><kbd>C</kbd> {t('Zoom')}</span>
@@ -128,7 +131,12 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
               </button>}
             </div>
             {current.installed && <p className="cm-muted">{t('Änderungen an den Schaltern gelten beim nächsten Start. Im Spiel kannst du sie mit Rechtsshift ändern.')}</p>}
-          </> : <p className="cm-muted">{t('Du hast noch keine Fabric-Instanz mit Minecraft {0}.', { 0: bundle.minecraft })}</p>}
+          </> : <p className="cm-muted">{t('Du hast noch keine Fabric-Instanz mit Minecraft {0}.', { 0: versions.join(', ') })}</p>}
+          {versions.length > 1 && <label className="field cm-version">{t('Minecraft-Version für die neue Instanz')}
+            <select value={createVersion} onChange={event => setNewVersion(event.target.value)}>
+              {[...versions].reverse().map(version => <option key={version} value={version}>{version}</option>)}
+            </select>
+          </label>}
           <button className="button secondary cm-create" disabled={!bundle.available || !!working || busy} onClick={createInstance}>
             {working === 'create' ? <LoaderCircle size={16} className="spin" /> : <Plus size={16} />}{t('Neue CarrotClient-Instanz')}
           </button>

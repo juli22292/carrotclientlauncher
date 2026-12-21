@@ -1,6 +1,6 @@
 {
   "name": "carrotclientlauncher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Dein Launcher. Deine Welten. Ein Minecraft Java Launcher für Windows.",
   "author": "CarrotClient",
@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
-    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-react": "6.1.2",
     "electron": "^45.1.0",
     "electron-builder": "^26.18.0",
     "js-yaml": "4.3.2",

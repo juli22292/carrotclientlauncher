@@ -2,7 +2,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const {modMetadata}=require('./mod-metadata.cjs');
-const {json,download,hashFile,safeChild}=require('./network.cjs');
+const {json,postJson,download,hashFile,safeChild}=require('./network.cjs');
 const {exists,readJson,relativePath,copyTree,removeChild}=require('./files.cjs');
 const {Backups}=require('./backups.cjs');
 const {Importer}=require('./imports.cjs');
@@ -10,9 +10,9 @@ const {packInfo,installPack}=require('./packs.cjs');
 const projectKey=v=>{if(typeof v!=='string'||!/^[-\w]{1,100}$/.test(v))throw new Error('Ungültiges Modrinth-Projekt.');return v;};
 const folderOf=type=>({mod:'mods',shader:'shaderpacks',resourcepack:'resourcepacks'})[type];
 class Content {
- constructor(store,engine,emit,{getJson=json,getDownload=download}={}){this.store=store;this.engine=engine;this.emit=emit;this.json=getJson;this.download=getDownload;this.backups=new Backups(store);this.importer=new Importer();this.packFiles=new Map();this.plans=new Map();}
+ constructor(store,engine,emit,{getJson=json,getPost=postJson,getDownload=download}={}){this.store=store;this.engine=engine;this.emit=emit;this.json=getJson;this.post=getPost;this.download=getDownload;this.backups=new Backups(store);this.importer=new Importer();this.packFiles=new Map();this.plans=new Map();}
  guard(id,{allowRunning=false}={}){if(this.engine.busy||this.engine.starting?.size)throw new Error('Bitte warte, bis der aktuelle Vorgang abgeschlossen ist.');if(id&&this.engine.running.has(id)&&!allowRunning)throw new Error('Beende zuerst diese Minecraft-Instanz, um Mods oder Spieldaten zu ändern. Ressourcenpakete und Shader können während des Spielens hinzugefügt werden.');if(id)this.store.instance(id);}
- async task(id,stage,fn,options={}){this.guard(id,options);const controller=new AbortController(),job={id:crypto.randomUUID(),instanceId:id||'import',name:id?this.store.instance(id).name:'Profilimport',state:'running',stage,progress:0,bytes:0,started:Date.now()};this.engine.jobs.unshift(job);this.engine.jobs=this.engine.jobs.slice(0,30);this.engine.busy={instanceId:job.instanceId,controller};const progress=(value,text)=>this.engine.change(job,{progress:Math.min(100,Math.round(value)),...(text?{stage:text}:{})});this.emit('status',this.engine.status());try{const result=await fn(controller.signal,progress);this.engine.change(job,{state:'complete',progress:100,stage:'Abgeschlossen',finished:Date.now()});return result;}catch(e){if(options.allowRunning&&this.engine.running.has(id)&&['EPERM','EACCES','EBUSY'].includes(e.code))e=new Error('Minecraft verwendet diese Paketdatei noch. Deaktiviere sie im Ressourcenpaket- oder Shader-Menü und versuche es erneut.');this.engine.change(job,{state:controller.signal.aborted?'cancelled':'error',stage:controller.signal.aborted?'Abgebrochen':e.message,finished:Date.now()});throw e;}finally{this.engine.busy=null;this.emit('status',this.engine.status());this.emit('data');}}
+ async task(id,stage,fn,options={}){this.guard(id,options);const controller=new AbortController(),job={id:crypto.randomUUID(),instanceId:id||'import',name:id?this.store.instance(id).name:'Profilimport',state:'running',stage,progress:0,bytes:0,started:Date.now()};this.engine.jobs.unshift(job);this.engine.jobs=this.engine.jobs.slice(0,30);this.engine.busy={instanceId:job.instanceId,controller};const progress=(value,text)=>this.engine.change(job,{progress:Math.min(100,Math.round(value)),...(text?{stage:text}:{})});this.emit('status',this.engine.status());try{const result=await fn(controller.signal,progress);this.engine.change(job,{state:'complete',progress:100,stage:'Abgeschlossen',finished:Date.now()});return result;}catch(e){if(options.allowRunning&&this.engine.running.has(id)&&['EPERM','EACCES','EBUSY'].includes(e.code))e=new Error('Minecraft verwendet diese Paketdatei noch. Deaktiviere sie im Ressourcenpaket- oder Shader-Menü und versuche es erneut.');this.engine.change(job,{state:controller.signal.aborted?'cancelled':'error',stage:controller.signal.aborted?'Abgebrochen':e.message,finished:Date.now()});throw e;}finally{this.engine.busy=null;this.emit('status',this.engine.status());this.emit('data');this.engine.next?.();}}
  async inspectPack(file){if((await fs.stat(file)).size>1024*1024*1024)throw new Error('Das Modpack ist größer als 1 GB.');const info=packInfo(file),key=crypto.randomUUID();this.packFiles.clear();this.packFiles.set(key,file);return {key,...info};}
  async validVersion(version){await this.engine.versions();const v=this.engine.manifest.versions.find(v=>v.id===version);if(!v||new Date(v.releaseTime)<new Date('2020-06-23'))throw new Error('Unterstützt werden Minecraft Java 1.16 und neuer. Ältere Profile können nicht unverändert gestartet werden.');}
  async importPack({key,name,optional=false}){const file=this.packFiles.get(key);if(!file)throw new Error('Bitte das Modpack erneut auswählen.');const info=packInfo(file);await this.validVersion(info.version);return this.task(null,'Modpack wird importiert',async(signal,progress)=>{const stage=safeChild(this.store.root,'import-'+crypto.randomUUID());await fs.mkdir(stage,{recursive:true});try{await installPack(file,stage,{signal,optional:!!optional,progress});signal.throwIfAborted();const instance=await this.store.create({...info,name:name||info.name,modpack:{title:info.name}},{preparedDirectory:stage});this.packFiles.delete(key);return instance;}finally{await removeChild(this.store.root,stage);}});}
@@ -116,7 +116,26 @@ class Content {
    this.plans.delete(key);return {requiresGameExit:plan.files.some(f=>f.folder==='mods')};
   }finally{await removeChild(this.store.root,stage);}
  },{allowRunning:plan.files.every(f=>f.folder!=='mods')});}
- async updates(id){const instance=this.store.instance(id),mods=await this.mods(id),updates=[],records=await this.records(id);let changed=false;for(const mod of mods){let pid=mod.projectId,vid=mod.versionId;if(!pid){try{const sha1=await hashFile(path.join(this.store.directory(id),'mods',mod.file),'sha1');const v=await this.json('https://api.modrinth.com/v2/version_file/'+sha1);pid=v.project_id;vid=v.id;if(!pid||!vid)continue;records.push({projectId:pid,versionId:vid,versionNumber:v.version_number,title:mod.name,type:'mod',folder:'mods',file:mod.file.replace(/\.disabled$/,''),sha1});changed=true;}catch{continue;}}
-  const available=(await this.projectVersions(pid,instance))[0];if(available&&available.id!==vid&&new Date(available.date_published||0)>new Date((await this.json('https://api.modrinth.com/v2/version/'+projectKey(vid))).date_published||0))updates.push({file:mod.file,name:mod.name,projectId:pid,versionId:available.id,versionNumber:available.version_number});}if(changed){const game=this.store.directory(id);await fs.writeFile(path.join(game,'carrot-content.json.tmp'),JSON.stringify(records));await fs.rename(path.join(game,'carrot-content.json.tmp'),path.join(game,'carrot-content.json'));}return updates;}
+ // Two batched Modrinth requests for all mods instead of several requests per mod.
+ async updates(id){
+  const instance=this.store.instance(id),mods=await this.mods(id),records=await this.records(id),game=this.store.directory(id),updates=[];
+  const hashes=new Map();
+  for(const mod of mods){const record=records.find(r=>r.folder==='mods'&&r.file===mod.file.replace(/\.disabled$/,''));let sha1=record?.sha1;try{const actual=await hashFile(path.join(game,'mods',mod.file),'sha1');sha1=actual;}catch{continue;}if(/^[a-f0-9]{40}$/i.test(sha1||''))hashes.set(sha1.toLowerCase(),{mod,record});}
+  if(!hashes.size)return [];
+  const list=[...hashes.keys()];
+  const [current,latest]=await Promise.all([
+   this.post('https://api.modrinth.com/v2/version_files',{hashes:list,algorithm:'sha1'}),
+   this.post('https://api.modrinth.com/v2/version_files/update',{hashes:list,algorithm:'sha1',loaders:[instance.loader],game_versions:[instance.version]})
+  ]);
+  let changed=false;
+  for(const [sha1,{mod,record}] of hashes){
+   const now=current?.[sha1],next=latest?.[sha1];
+   if(!now?.project_id||!now?.id)continue;
+   if(!record){records.push({projectId:projectKey(now.project_id),versionId:projectKey(now.id),versionNumber:String(now.version_number||''),title:mod.name,type:'mod',folder:'mods',file:mod.file.replace(/\.disabled$/,''),sha1});changed=true;}
+   if(next?.id&&next.project_id===now.project_id&&next.id!==now.id&&new Date(next.date_published||0)>new Date(now.date_published||0))updates.push({file:mod.file,name:mod.name,projectId:projectKey(now.project_id),versionId:projectKey(next.id),versionNumber:String(next.version_number||'')});
+  }
+  if(changed){await fs.writeFile(path.join(game,'carrot-content.json.tmp'),JSON.stringify(records));await fs.rename(path.join(game,'carrot-content.json.tmp'),path.join(game,'carrot-content.json'));}
+  return updates;
+ }
 }
 module.exports={Content};

@@ -24,5 +24,6 @@
   "carrotclient.feature.zoom.tip": "Halte C gedrückt, um heranzuzoomen. Mit dem Mausrad änderst du die Stärke.",
   "carrotclient.toast.fullbright": "Fullbright: %s",
   "carrotclient.menu.mods": "MODS",
-  "carrotclient.menu.hint": "Klicken zum Umschalten · ESC schließt"
+  "carrotclient.menu.hint": "Klicken zum Umschalten · ESC schließt",
+  "key.category.carrotclient.main": "CarrotClient"
 }

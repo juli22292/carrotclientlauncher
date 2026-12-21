@@ -2,11 +2,9 @@ package de.carrotclient.mod;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import de.carrotclient.mod.compat.Compat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import org.lwjgl.glfw.GLFW;
@@ -25,12 +23,12 @@ public final class CarrotClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CarrotConfig.get();
-        menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.carrotclient.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.carrotclient"));
-        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.carrotclient.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.carrotclient"));
-        fullbrightKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.carrotclient.fullbright", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "category.carrotclient"));
+        menuKey = Compat.key("key.carrotclient.menu", GLFW.GLFW_KEY_RIGHT_SHIFT);
+        zoomKey = Compat.key("key.carrotclient.zoom", GLFW.GLFW_KEY_C);
+        fullbrightKey = Compat.key("key.carrotclient.fullbright", GLFW.GLFW_KEY_UNKNOWN);
 
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-        HudRenderCallback.EVENT.register(CarrotHud::render);
+        Compat.registerHud(CarrotHud::render);
         LOGGER.info("CarrotClient mods loaded. Right Shift opens the menu.");
     }
 

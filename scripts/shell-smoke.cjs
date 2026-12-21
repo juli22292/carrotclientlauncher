@@ -40,8 +40,9 @@ async function main() {
   await store.save();
   const shotDir = path.join(store.directory(survival.id), 'screenshots');
   await fs.mkdir(shotDir, { recursive: true });
-  await fs.copyFile(path.join(__dirname, '../public/home-landscape.png'), path.join(shotDir, '2026-12-20_18.00.00.png'));
-  await fs.copyFile(path.join(__dirname, '../public/instance-landscape.png'), path.join(shotDir, '2026-12-19_12.30.00.png'));
+  const { samplePng } = require('./sample-png.cjs');
+  await fs.writeFile(path.join(shotDir, '2026-12-20_18.00.00.png'), samplePng());
+  await fs.writeFile(path.join(shotDir, '2026-12-19_12.30.00.png'), samplePng(320, 180, [120, 90, 60]));
 
   const errors = [];
   const app = await electron.launch({ args: ['.'], env: { ...process.env, CARROT_DATA_DIR: root, CARROT_DISABLE_DISCORD: '1', CARROT_DISABLE_UPDATES: '1' } });

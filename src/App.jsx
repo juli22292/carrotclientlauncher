@@ -43,7 +43,7 @@ export default function App() {
   const [versions, setVersions] = useState(null);
   const [versionError, setVersionError] = useState('');
   const [bootError, setBootError] = useState('');
-  const [pending, setPending] = useState(null);
+  const [pending, setPending] = useState([]);
   const [dragging, setDragging] = useState(false);
   const [libraryCriteria, setLibraryCriteria] = useState(initialLibrary);
   const [globalDiscover, setGlobalDiscover] = useState(initialDiscover);
@@ -58,7 +58,7 @@ export default function App() {
   const content = useRef(null);
   const refreshRequest = useRef(0);
   const { page, instanceId, section } = route;
-  useUpdateInteraction(Boolean(pending || dragging || savingLanguage));
+  useUpdateInteraction(Boolean(pending.length || dragging || savingLanguage));
 
   const notify = (message, error = false) => setToast({ message, error, id: Date.now() });
   const run = async action => {
@@ -149,6 +149,9 @@ export default function App() {
   </div>;
 
   const activeJob = status.jobs.find(job => job.state === 'running');
+  // Downloads wait in a queue, so only the instance that is starting or downloading is blocked.
+  const instanceBusy = id => !!id && (pending.includes(id) || activeJob?.instanceId === id || !!status.queued?.includes(id));
+  const anyBusy = pending.length > 0 || !!activeJob;
   const instances = [...data.instances].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)
     || (b.lastPlayed || b.createdAt) - (a.lastPlayed || a.createdAt));
   const recent = instances.reduce((latest, item) => item.lastPlayed > (latest?.lastPlayed || 0) ? item : latest, null);
@@ -176,9 +179,9 @@ export default function App() {
     }
     select(item.id);
     return run(async () => {
-      setPending(item.id);
+      setPending(list => [...list, item.id]);
       try { await api.launch(item.id, server ? { server: server.address } : undefined); }
-      finally { setPending(null); }
+      finally { setPending(list => list.filter(id => id !== item.id)); }
     });
   };
   const openDiscovery = type => {
@@ -212,7 +215,7 @@ export default function App() {
     if (!file) return notify('Bitte eine .mrpack-Datei hineinziehen.', true);
     return run(async () => setModal({ type: 'import', pack: await api.inspectDroppedModpack(file) }));
   };
-  const cards = { account: data.account, status, pending, activeJob, onOpen: openInstance, onPlay: launch };
+  const cards = { account: data.account, status, pending, instanceBusy, onOpen: openInstance, onPlay: launch };
   const navLabel = navigation.flatMap(group => group.items).find(item => item.id === activeNav)?.label;
   const title = page === 'instance' ? instance?.name || t('Instanz') : t(titles[page] || navLabel || 'Spielen');
   const home = page === 'home';
@@ -238,7 +241,7 @@ export default function App() {
           {home && <div className="home-notice"><UpdateNotice state={updateState} open={() => navigate('settings', { section: 'updates' })} /></div>}
           {home && <HomePage instances={instances} selected={selected} onSelect={select} account={data.account}
             skin={shownSkin}
-            status={status} pending={pending} activeJob={activeJob} servers={servers}
+            status={status} pending={pending} instanceBusy={instanceBusy} servers={servers}
             onPlay={launch} onOpen={openInstance} onCreate={create} onImport={importProfiles} onDiscover={openDiscovery} onNavigate={navigateTo} />}
           {page === 'library' && <LibraryPage instances={instances} criteria={libraryCriteria} setCriteria={setLibraryCriteria}
             {...cards} onCreate={create} onImport={importProfiles} />}
@@ -252,12 +255,13 @@ export default function App() {
             }}
             onProject={project => setModal({ type: 'project', project, instanceId: project.project_type === 'modpack' ? '' : discoverTarget })}
           />}
-          {page === 'downloads' && <DownloadsPage jobs={status.jobs} onCancel={() => run(() => api.cancelDownload())} onLibrary={() => navigate('library')} />}
+          {page === 'downloads' && <DownloadsPage jobs={status.jobs} onCancel={job => run(() => api.cancelDownload(job.id))} onLibrary={() => navigate('library')} />}
           {page === 'instance' && instance && <InstancePage key={instance.id} Modal={Modal}
             initialTab={instanceTabs[instance.id] || 'mods'}
             onTabChange={tab => setInstanceTabs(tabs => ({ ...tabs, [instance.id]: tab }))}
             account={data.account} running={status.running.includes(instance.id)} instance={instance} versions={versions}
-            busy={!!pending || !!activeJob} close={() => navigate('library')} launch={() => launch(instance)}
+            settings={data.settings} totalMemory={data.totalMemory}
+            busy={anyBusy} close={() => navigate('library')} launch={() => launch(instance)}
             archive={() => setModal({ type: 'archive', instance })}
             discover={(type = 'mod') => discoverForInstance(instance.id, type)}
             install={() => run(async () => {
@@ -269,8 +273,8 @@ export default function App() {
           {page === 'skins' && <SkinsPage account={data.account} profile={skinProfile} fallback={shownSkin} loading={skinLoading} onProfile={setSkinProfile}
             onAccount={() => setModal({ type: 'account' })} notify={notify} run={run} />}
           {page === 'servers' && <ServersPage servers={servers} instances={instances} selected={selected} onSelect={select}
-            disabled={!!pending || !!activeJob} onJoin={server => launch(selected, server)} notify={notify} run={run} />}
-          {page === 'mods' && <ClientModsPage instances={instances} running={status.running} busy={!!pending || !!activeJob} notify={notify} onOpen={openInstance} refreshKey={data} />}
+            disabled={instanceBusy(selected?.id)} onJoin={server => launch(selected, server)} notify={notify} run={run} />}
+          {page === 'mods' && <ClientModsPage instances={instances} running={status.running} busy={anyBusy} notify={notify} onOpen={openInstance} refreshKey={data} />}
           {page === 'screenshots' && <ScreenshotsPage instances={instances} notify={notify} run={run} />}
           {page === 'settings' && <SettingsPage data={data} notify={notify} run={run}
             requestedSection={section} onAccount={() => setModal({ type: 'account' })}

@@ -44,3 +44,20 @@ test('replaces an older jar before launch and reports a missing bundle',async co
  const empty=await setup(context,{bundle:false});assert.equal((await empty.mod.bundle()).available,false);
  assert.deepEqual(validConfig({zoom:'yes',fpsDisplay:false}),{fpsDisplay:false});assert.equal(Object.keys(FEATURES).length,8);
 });
+
+test('picks the jar for the Minecraft version of each instance and switches off a jar for another version',async context=>{
+ const {store,mod}=await setup(context,{bundle:false});
+ const dir=mod.bundleDirs[1];
+ for(const v of ['1.20.1','1.21.4'])await fs.writeFile(path.join(dir,`carrotclient-mod-2.0.0-mc${v}.jar`),'jar '+v);
+ await fs.writeFile(path.join(dir,'mod-info.json'),JSON.stringify({version:'2.0.0',loader:'fabric',minecraft:'1.21.4',file:'carrotclient-mod-2.0.0-mc1.21.4.jar',builds:[{minecraft:'1.20.1',file:'carrotclient-mod-2.0.0-mc1.20.1.jar'},{minecraft:'1.21.4',file:'carrotclient-mod-2.0.0-mc1.21.4.jar'},{minecraft:'1.21.8',file:'missing.jar'}]}));
+ const bundle=await mod.bundle();assert.deepEqual(bundle.versions,['1.20.1','1.21.4']);assert.equal(bundle.minecraft,'1.21.4');
+ const old=await store.create({name:'Old',version:'1.20.1',loader:'fabric'}),other=await store.create({name:'Other',version:'1.21.1',loader:'fabric'});
+ const status=await mod.status();
+ assert.equal(status.instances.find(i=>i.id===old.id).compatible,true);assert.equal(status.instances.find(i=>i.id===other.id).compatible,false);assert.equal('builds' in status.bundle,false);
+ await mod.install(old.id,{});
+ assert.equal(await fs.readFile(path.join(store.directory(old.id),'mods','carrotclient-mod-2.0.0-mc1.20.1.jar'),'utf8'),'jar 1.20.1');
+ await assert.rejects(mod.install(other.id,{}),/1\.20\.1, 1\.21\.4/);
+ store.instance(old.id).version='1.21.1';
+ assert.equal(await mod.sync(old.id),false);
+ assert.deepEqual(await fs.readdir(path.join(store.directory(old.id),'mods')).then(n=>n.filter(f=>f.startsWith('carrotclient'))),['carrotclient-mod-2.0.0-mc1.20.1.jar.disabled']);
+});

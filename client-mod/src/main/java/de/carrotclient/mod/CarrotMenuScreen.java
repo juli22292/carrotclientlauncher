@@ -13,7 +13,7 @@ import net.minecraft.text.Text;
 import java.util.List;
 
 /** The in-game menu that opens with Right Shift: a pixel panel with one card per feature. */
-public class CarrotMenuScreen extends Screen {
+public class CarrotMenuScreen extends de.carrotclient.mod.compat.CompatScreen {
     static final int ORANGE = 0xFFFF8A3D;
     static final int ORANGE_DARK = 0xFFB9501A;
     static final int PANEL = 0xD90A1020;
@@ -85,8 +85,7 @@ public class CarrotMenuScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.renderBackground(context, mouseX, mouseY, delta);
+    protected void drawBackground(DrawContext context) {
         // Left rail with the mascot, then the main panel.
         context.fill(left, top, left + RAIL, bottom, 0xE0102047);
         frame(context, left, top, left + RAIL, bottom, 0xFF24397A);
@@ -128,7 +127,7 @@ public class CarrotMenuScreen extends Screen {
     }
 
     /** One clickable feature card: name, short description and an ON/OFF tag. */
-    private static final class FeatureCard extends ClickableWidget {
+    private static final class FeatureCard extends de.carrotclient.mod.compat.ClickCard {
         private final Feature feature;
 
         FeatureCard(Feature feature, int x, int y, int width, int height) {
@@ -137,7 +136,7 @@ public class CarrotMenuScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+        protected void renderCard(DrawContext context, int mouseX, int mouseY, float delta) {
             TextRenderer text = MinecraftClient.getInstance().textRenderer;
             boolean on = feature.enabled();
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -159,7 +158,7 @@ public class CarrotMenuScreen extends Screen {
         }
 
         @Override
-        public void onClick(double mouseX, double mouseY) {
+        protected void clicked() {
             feature.toggle();
         }
 

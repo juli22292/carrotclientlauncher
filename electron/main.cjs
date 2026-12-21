@@ -85,6 +85,12 @@ async function startServices() {
     bundleDirs: [path.join(process.resourcesPath || '', 'client-mods'), path.join(__dirname, '..', 'client-mod', 'dist')]
   });
   engine.beforeLaunch = (_id, directory) => services.servers.syncInstance(directory);
+  // Bring the launcher back when the game ends, so a crash message is not hidden in a minimized window.
+  engine.afterExit = (_id, code) => {
+    if (!window || window.isDestroyed()) return;
+    if (window.isMinimized()) window.restore();
+    if (code) { window.show(); window.focus(); window.flashFrame(true); }
+  };
   const auth = services.auth = new Auth(store, emit);
   await auth.init();
 
@@ -98,7 +104,7 @@ async function startServices() {
     enabled: updateEnabled,
     disabledReason: portable ? 'portable' : null,
     canInstall: () => !bridge.busy() && !updateInteractions.size && !auth.pending && !auth.refreshing
-      && !engine.running.size && !engine.starting.size && !engine.busy,
+      && !engine.running.size && !engine.starting.size && !engine.busy && !engine.queue.length,
     beforeApply: () => Promise.allSettled([store.pending, auth.writes])
   });
   updatePresence();

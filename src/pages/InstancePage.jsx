@@ -3,11 +3,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Archive, ArrowLeft, Box, Check, Clock3, Compass, Download, FileText, FolderOpen, Image, LoaderCircle, LogIn, Package, Play, Plus, RefreshCw, RotateCcw, Search, Settings, ShieldCheck, Star, Trash2, UserRound, WandSparkles, X } from 'lucide-react';
 import { loaderName } from '../lib/loaders.js';
 import LoaderPicker from '../components/LoaderPicker.jsx';
+import InstanceLaunchSettings from '../components/InstanceLaunchSettings.jsx';
+import GameConsole from '../components/GameConsole.jsx';
 import { useUpdateInteraction } from '../lib/update-interaction.js';
 import '../styles/instance-layout.css';
 
 const api = window.carrot;
-const defaultCover = './instance-landscape.png';
+const defaultCover = './instance-landscape.webp';
 const tabs = [
   ['mods', 'Inhalte', Box],
   ['overview', 'Einstellungen', Settings],
@@ -180,7 +182,9 @@ export default function InstancePage({
   initialTab = 'mods',
   onTabChange,
   account,
-  running
+  running,
+  settings,
+  totalMemory
 }) {
   const [tab, setTab] = useState(initialTab);
   const [name, setName] = useState(i.name);
@@ -495,6 +499,9 @@ export default function InstancePage({
           </button>
         </section>
 
+        <InstanceLaunchSettings instance={i} settings={settings} totalMemory={totalMemory} disabled={busy} notify={notify}
+          run={action => run(action)} />
+
         <section className="instance-settings-card instance-storage">
           <div>
             <h2>{t('Instanzverwaltung')}</h2>
@@ -531,6 +538,7 @@ export default function InstancePage({
         </div>}
       </section>}
 
+      {tab === 'logs' && <GameConsole instance={i} running={running} notify={notify} />}
       {tab === 'logs' && (loading
         ? <p className="tool-working" role="status">{t('Protokoll wird gelesen …')}</p>
         : logs && <section className="instance-settings-card instance-diagnostics">

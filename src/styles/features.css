@@ -1,0 +1,34 @@
+/* 1.0.1: accounts list, instance start settings, game console, download queue. Flat pixel look, no gradients or glows. */
+.account-list{display:flex;flex-direction:column;gap:6px;margin:14px 0 4px}
+.account-row{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--panel-2,#101a32);border:1px solid var(--line,#1b2747)}
+.account-row>svg{color:var(--muted,#a3aed0)}
+.account-row strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.account-active{font-family:var(--pixel,'Pixelify Sans');font-size:11px;color:var(--orange,#ff8a3d);border:1px solid var(--orange-lo,#b9501a);padding:3px 7px}
+.add-account{margin-top:10px}
+
+.instance-launch-settings{display:flex;flex-direction:column;gap:14px;grid-column:1/-1}
+.launch-settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.launch-settings-head p{font-size:11px;color:var(--muted,#a3aed0);margin-top:6px;line-height:1.6}
+.launch-settings-badge{font-family:var(--pixel,'Pixelify Sans');font-size:11px;color:var(--orange,#ff8a3d);border:1px solid var(--orange-lo,#b9501a);padding:3px 7px;white-space:nowrap}
+.instance-launch-settings .field{margin:0}
+.instance-launch-settings .range{margin:4px 0 2px}
+.check-line{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;cursor:pointer}
+.check-line input{width:14px;height:14px;min-height:0;margin:0;accent-color:var(--orange,#ff8a3d)}
+.check-line output{margin-left:auto;font-family:var(--pixel,'Pixelify Sans');color:var(--orange-hi,#ffb27a);font-size:13px}
+
+.game-console{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.game-console-head{display:flex;align-items:center;gap:12px}
+.game-console-head h2{display:flex;align-items:center;gap:8px;font-size:15px}
+.game-console-head select{margin-left:auto;min-height:34px;padding:5px 10px;font-size:11px}
+.console-state{font-family:var(--pixel,'Pixelify Sans');font-size:11px;color:var(--muted,#a3aed0);border:1px solid var(--line-2,#2a3b66);padding:3px 7px}
+.console-state.live{color:#0c1325;background:#7fd36a;border-color:#7fd36a}
+.game-console-tools{display:flex;align-items:center;gap:8px}
+.game-console-tools .search-field{height:36px;max-width:none}
+.game-console-tools .search-field input{min-height:32px}
+.game-console-tools .icon-button.selected{background:var(--rail-hi,#1a3170);color:var(--text,#e9edf8)}
+.console-output{height:42vh;min-height:220px;overflow:auto;background:#050811;border:1px solid var(--line,#1b2747);padding:10px 12px;font:11px/1.6 Consolas,'Cascadia Mono',monospace;color:#c9d1e6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.console-output .warn{color:#f2c96b}
+.console-output .error{color:#ff7d6b}
+.console-empty{display:flex;align-items:center;gap:8px;color:var(--muted,#a3aed0);font-family:Inter,sans-serif;font-size:11px}
+
+.download-row.queued .download-icon{color:var(--muted,#a3aed0)}

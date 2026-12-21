@@ -25,19 +25,31 @@ class ClientMod {
     this.bundleDirs = bundleDirs;
   }
 
+  // mod-info.json lists one jar per Minecraft version (builds); older bundles had a single file.
   async bundle() {
     for (const dir of this.bundleDirs) {
       try {
         const info = JSON.parse(await fs.readFile(path.join(dir, 'mod-info.json'), 'utf8'));
-        if (typeof info.file !== 'string' || path.basename(info.file) !== info.file || !JAR.test(info.file)) continue;
-        if (!/^[\w.+-]{1,40}$/.test(info.version || '') || !/^[\w.+-]{1,40}$/.test(info.minecraft || '')) continue;
-        const jar = path.join(dir, info.file);
-        await fs.access(jar);
-        return { available: true, version: info.version, minecraft: info.minecraft, loader: 'fabric', file: info.file, jar };
+        if (!/^[\w.+-]{1,40}$/.test(info.version || '')) continue;
+        const listed = Array.isArray(info.builds) ? info.builds : [{ minecraft: info.minecraft, file: info.file }];
+        const builds = [];
+        for (const build of listed) {
+          if (typeof build?.file !== 'string' || path.basename(build.file) !== build.file || !JAR.test(build.file)) continue;
+          if (!/^[\w.+-]{1,40}$/.test(build.minecraft || '') || builds.some(b => b.minecraft === build.minecraft)) continue;
+          const jar = path.join(dir, build.file);
+          try { await fs.access(jar); } catch { continue; }
+          builds.push({ minecraft: build.minecraft, file: build.file, jar });
+        }
+        if (!builds.length) continue;
+        const main = builds.find(b => b.minecraft === info.minecraft) || builds.at(-1);
+        return { available: true, version: info.version, minecraft: main.minecraft, versions: builds.map(b => b.minecraft), loader: 'fabric', file: main.file, jar: main.jar, builds };
       } catch {}
     }
-    return { available: false, version: '', minecraft: FALLBACK_MINECRAFT, loader: 'fabric', file: '', jar: '' };
+    return { available: false, version: '', minecraft: FALLBACK_MINECRAFT, versions: [FALLBACK_MINECRAFT], loader: 'fabric', file: '', jar: '', builds: [] };
   }
+
+  /** The jar for one Minecraft version, or null when the mod is not built for it. */
+  static buildFor(bundle, version) { return bundle.builds.find(b => b.minecraft === version) || null; }
 
   async installedFiles(id) {
     const dir = path.join(this.store.directory(id), 'mods');
@@ -76,17 +88,18 @@ class ClientMod {
         fabricApi = mods.some(mod => mod.modId === 'fabric-api' && mod.enabled);
         appleSkin = mods.some(mod => mod.modId === 'appleskin' && mod.enabled);
       } catch {}
+      const build = ClientMod.buildFor(bundle, instance.version);
       instances.push({
         id: instance.id,
-        compatible: instance.loader === 'fabric' && instance.version === bundle.minecraft,
+        compatible: instance.loader === 'fabric' && (!bundle.available ? instance.version === bundle.minecraft : !!build),
         installed: !!installed,
-        outdated: !!installed && bundle.available && installed !== bundle.file,
+        outdated: !!installed && !!build && installed !== build.file,
         fabricApi,
         appleSkin,
         config: await this.config(instance.id)
       });
     }
-    const { jar, ...publicBundle } = bundle;
+    const { jar, builds, ...publicBundle } = bundle;
     return { bundle: publicBundle, features: Object.keys(FEATURES), instances };
   }
 
@@ -101,9 +114,10 @@ class ClientMod {
   async install(id, config) {
     const instance = this.store.instance(id), bundle = await this.bundle();
     if (!bundle.available) throw new Error('Die CarrotClient-Mod ist in dieser Ausgabe noch nicht enthalten.');
-    if (instance.loader !== 'fabric' || instance.version !== bundle.minecraft) throw new Error(`Die CarrotClient-Mod benötigt Fabric mit Minecraft ${bundle.minecraft}.`);
+    const build = ClientMod.buildFor(bundle, instance.version);
+    if (instance.loader !== 'fabric' || !build) throw new Error(`Die CarrotClient-Mod benötigt Fabric mit Minecraft ${bundle.versions.join(', ')}.`);
     this.content.guard(id);
-    await this.copyJar(id, bundle);
+    await this.copyJar(id, build);
     const saved = await this.writeConfig(id, config);
     await this.dependencies(id, saved);
     return this.status();
@@ -140,8 +154,11 @@ class ClientMod {
     const files = await this.installedFiles(id);
     const active = files.find(name => !name.endsWith('.disabled'));
     if (!active) return false;
-    const updated = active !== bundle.file;
-    if (updated) await this.copyJar(id, bundle);
+    const build = ClientMod.buildFor(bundle, this.store.instance(id).version);
+    // A jar for another Minecraft version would stop the game from starting, so it is switched off.
+    if (!build) { const dir = path.join(this.store.directory(id), 'mods'); await fs.rename(path.join(dir, active), path.join(dir, active + '.disabled')).catch(() => {}); return false; }
+    const updated = active !== build.file;
+    if (updated) await this.copyJar(id, build);
     await this.dependencies(id, await this.config(id)).catch(() => {});
     return updated;
   }

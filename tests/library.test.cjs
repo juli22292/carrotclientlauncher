@@ -48,3 +48,22 @@ test('cancelled or failed mrpack imports never register a partial instance',asyn
 test('automatic retention preserves manual snapshots and persistent instance customization',async t=>{
  const root=await fixture(t),store=await new Store(root).init(),i=await store.create({name:'Personal',version:'1.21.1',loader:'fabric'});await store.update(i.id,{description:'My world',favorite:true,cover:'data:image/jpeg;base64,YQ=='});const backups=new Backups(store);await backups.create(i.id);for(let n=0;n<7;n++)await backups.automatic(i.id,'Vor Änderung '+n);const list=await backups.list(i.id);assert.equal(list.length,6);assert.equal(list.filter(b=>b.reason==='Manuelle Sicherung').length,1);const loaded=await new Store(root).init();assert.equal(loaded.instance(i.id).favorite,true);assert.equal(loaded.instance(i.id).description,'My world');assert.equal(loaded.instance(i.id).cover,'data:image/jpeg;base64,YQ==');
 });
+
+test('mod updates are found with two batched Modrinth requests', async t => {
+  const fsp=require('node:fs/promises'),pathm=require('node:path'),osm=require('node:os'),crypto=require('node:crypto');
+  const {Store}=require('../electron/core/store.cjs'),{Content}=require('../electron/core/content.cjs');
+  const root=await fsp.mkdtemp(pathm.join(osm.tmpdir(),'carrot-updates-'));t.after(()=>fsp.rm(root,{recursive:true,force:true}));
+  const store=await new Store(root).init(),i=await store.create({name:'Mods',version:'1.21.1',loader:'fabric'});
+  const mods=pathm.join(store.directory(i.id),'mods');await fsp.mkdir(mods,{recursive:true});
+  await fsp.writeFile(pathm.join(mods,'sodium.jar'),'old sodium');await fsp.writeFile(pathm.join(mods,'own.jar'),'self made');
+  const sha=value=>crypto.createHash('sha1').update(value).digest('hex'),old=sha('old sodium');
+  const calls=[];
+  const content=new Content(store,{busy:null,running:new Map()},()=>{},{getJson:async url=>{throw new Error('unexpected GET '+url);},getPost:async(url,body)=>{calls.push([url,body]);
+    if(url.endsWith('/version_files'))return {[old]:{id:'OldVer',project_id:'AANobbMI',version_number:'0.5',date_published:'2024-01-01'}};
+    return {[old]:{id:'NewVer',project_id:'AANobbMI',version_number:'0.6',date_published:'2024-06-01'}};}});
+  const updates=await content.updates(i.id);
+  assert.equal(calls.length,2);assert.deepEqual(calls[1][1].loaders,['fabric']);assert.deepEqual(calls[1][1].game_versions,['1.21.1']);assert.equal(calls[0][1].hashes.length,2);
+  assert.deepEqual(updates,[{file:'sodium.jar',name:updates[0].name,projectId:'AANobbMI',versionId:'NewVer',versionNumber:'0.6'}]);
+  const records=JSON.parse(await fsp.readFile(pathm.join(store.directory(i.id),'carrot-content.json'),'utf8'));
+  assert.equal(records[0].projectId,'AANobbMI');assert.equal(records.length,1);
+});

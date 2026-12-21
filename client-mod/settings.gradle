@@ -4,5 +4,14 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    // Newer Minecraft versions need a newer Loom; versions/<version>.properties names it.
+    def props = new Properties()
+    file('gradle.properties').withInputStream { props.load(it) }
+    def mc = startParameter.projectProperties.mc ?: props.default_minecraft
+    def target = new Properties()
+    file("versions/${mc}.properties").withInputStream { target.load(it) }
+    plugins {
+        id 'fabric-loom' version target.loom_version
+    }
 }
 rootProject.name = 'carrotclient-mod'

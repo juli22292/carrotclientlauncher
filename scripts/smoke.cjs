@@ -41,7 +41,7 @@ async function main() {
     assert.equal(initial.account,null);assert.equal('username' in initial.settings,false);assert.equal('microsoftClientId' in initial.settings,false);
     assert.equal(/demo/i.test(await page.locator('body').innerText()),false);
     assert.equal(/lokal|ganz bei dir/i.test(await page.locator('body').innerText()),false);
-    assert.equal(await page.locator('.instance-cover .instance-image').getAttribute('src'),'./instance-landscape.png');
+    assert.equal(await page.locator('.instance-cover .instance-image').getAttribute('src'),'./instance-landscape.webp');
     assert.equal(await page.locator('.instance-cover .block-art').count(),0);
     const launchError=await page.evaluate(async id=>{try{await window.carrot.launch(id);return null;}catch(error){return error.message;}},initial.instances[0].id);
     assert.match(launchError,/melde dich/);assert.equal((await page.evaluate(()=>window.carrot.getData())).status.jobs.length,0);

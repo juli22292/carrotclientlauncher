@@ -24,5 +24,6 @@
   "carrotclient.feature.zoom.tip": "Hold C to zoom in. Use the mouse wheel to change the strength.",
   "carrotclient.toast.fullbright": "Fullbright: %s",
   "carrotclient.menu.mods": "MODS",
-  "carrotclient.menu.hint": "Click to toggle · ESC closes"
+  "carrotclient.menu.hint": "Click to toggle · ESC closes",
+  "key.category.carrotclient.main": "CarrotClient"
 }

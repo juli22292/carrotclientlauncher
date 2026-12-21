@@ -18,4 +18,5 @@ import './styles/workspace.css';
 import './styles/interface.css';
 import './styles/theme.css';
 import './styles/shell.css';
+import './styles/features.css';
 createRoot(document.getElementById('root')).render(<App />);

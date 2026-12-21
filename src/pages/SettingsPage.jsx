@@ -96,7 +96,11 @@ export default function SettingsPage({
     return run(async () => {
       setBusy(true);
       try {
-        await api.saveSettings(changes);
+        const result = await api.saveSettings(changes);
+        if ('jvmArgs' in changes && (result.jvmArgs || '') !== changes.jvmArgs.trim()) {
+          setDraft(current => ({ ...current, jvmArgs: changes.jvmArgs }));
+          throw new Error('Die JVM-Argumente sind ungültig. Jedes Argument muss mit „-“ beginnen.');
+        }
         notify(t('Deine Einstellungen sind gespeichert.'));
       } finally {
         setBusy(false);
@@ -194,6 +198,20 @@ export default function SettingsPage({
             </button>
           )}
           <p>{t('Der Launcher lädt die passende Eclipse-Temurin-Laufzeit automatisch, wenn sie fehlt.')}</p>
+        </div>
+        <div className="setting-block">
+          <label className="field">
+            {t('Zusätzliche JVM-Argumente')}
+            <input
+              value={settings.jvmArgs || ''}
+              maxLength={2000}
+              spellCheck={false}
+              disabled={busy}
+              placeholder={t('Zum Beispiel: -XX:+UseG1GC')}
+              onChange={event => update('jvmArgs', event.target.value)}
+            />
+          </label>
+          <p>{t('Für alle Instanzen ohne eigene Werte. Jedes Argument beginnt mit „-“. Einzelne Instanzen stellst du in ihren Einstellungen unter „Leistung & Start“ ein.')}</p>
         </div>
       </SettingsCard>
     ),

@@ -40,14 +40,15 @@ function InstancePicker({ instances, selected, running, onSelect, onCreate }) {
   </div>;
 }
 
-function Launchbar({ instances, selected, onSelect, account, status, pending, activeJob, onPlay, onCreate, onOpen }) {
+function Launchbar({ instances, selected, onSelect, account, status, pending, instanceBusy, onPlay, onCreate, onOpen }) {
   const running = selected && status.running.includes(selected.id);
-  const job = activeJob || status.jobs.find(item => item.state === 'running');
-  const busy = Boolean(pending || job);
+  const job = selected && status.jobs.find(item => ['running', 'queued'].includes(item.state) && item.instanceId === selected.id);
+  const starting = !!selected && pending.includes(selected.id);
+  const busy = instanceBusy(selected?.id);
   const label = !instances.length ? t('ERSTELLEN') : running ? t('LÄUFT') : !account ? t('ANMELDEN') : t('SPIELEN');
   const text = job ? `${t(job.stage)} · ${job.progress}%`
     : running ? t('Minecraft läuft')
-    : pending ? t('Minecraft startet')
+    : starting ? t('Minecraft startet')
     : selected && !selected.installed ? t('Wird beim ersten Start installiert')
     : t('Bereit');
   return <footer className="launchbar">
@@ -59,7 +60,7 @@ function Launchbar({ instances, selected, onSelect, account, status, pending, ac
     </div>
     <button className="launch-button" disabled={(busy && instances.length > 0) || running}
       onClick={() => instances.length ? onPlay(selected) : onCreate()}>
-      {pending ? <LoaderCircle size={20} className="spin" /> : instances.length ? <Play size={20} fill="currentColor" /> : <Plus size={20} />}
+      {starting ? <LoaderCircle size={20} className="spin" /> : instances.length ? <Play size={20} fill="currentColor" /> : <Plus size={20} />}
       <span>{label}</span>
     </button>
   </footer>;
@@ -84,7 +85,7 @@ function QuickJoin({ servers, selected, disabled, onJoin, onManage }) {
   </section>;
 }
 
-export default function HomePage({ instances, selected, onSelect, account, skin, status, pending, activeJob, servers, onPlay, onOpen, onCreate, onImport, onDiscover, onNavigate }) {
+export default function HomePage({ instances, selected, onSelect, account, skin, status, pending, instanceBusy, servers, onPlay, onOpen, onCreate, onImport, onDiscover, onNavigate }) {
   const playtime = instances.reduce((sum, item) => sum + (item.playtime || 0), 0);
   const launches = instances.reduce((sum, item) => sum + (item.launches || 0), 0);
   const recent = [...instances].filter(item => item.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 3);
@@ -94,7 +95,7 @@ export default function HomePage({ instances, selected, onSelect, account, skin,
     { type: 'resourcepack', label: 'Ressourcenpakete', icon: Package }
   ];
   return <section className="home">
-    <img className="home-backdrop" src="./home-landscape.png" alt="" />
+    <img className="home-backdrop" src="./home-landscape.webp" alt="" />
     <div className="home-shade" />
     <h1 className="sr-only">{t('Schön, dass du da bist')}.</h1>
     <div className="home-player">
@@ -120,12 +121,12 @@ export default function HomePage({ instances, selected, onSelect, account, skin,
         <div><button className="button primary compact" onClick={onCreate}><Plus size={16} />{t('Neue Instanz')}</button>
           <button className="button secondary compact" onClick={onImport}><Download size={16} />{t('Profile importieren')}</button></div>
       </section>}
-      <QuickJoin servers={servers} selected={selected} disabled={!!pending || !!activeJob} onJoin={server => onPlay(selected, server)} onManage={() => onNavigate('servers')} />
+      <QuickJoin servers={servers} selected={selected} disabled={instanceBusy(selected?.id)} onJoin={server => onPlay(selected, server)} onManage={() => onNavigate('servers')} />
       <section className="home-panel">
         <header><h2><Compass size={15} />{t('Entdecken')}</h2></header>
         <div className="home-shortcuts">{shortcuts.map(({ type, label, icon: Icon }) => <button key={type} onClick={() => onDiscover(type)}><Icon size={17} /><span>{t(label)}</span></button>)}</div>
       </section>
     </aside>
-    <Launchbar instances={instances} selected={selected} onSelect={onSelect} account={account} status={status} pending={pending} activeJob={activeJob} onPlay={onPlay} onCreate={onCreate} onOpen={onOpen} />
+    <Launchbar instances={instances} selected={selected} onSelect={onSelect} account={account} status={status} pending={pending} instanceBusy={instanceBusy} onPlay={onPlay} onCreate={onCreate} onOpen={onOpen} />
   </section>;
 }

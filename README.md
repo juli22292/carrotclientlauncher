@@ -12,11 +12,11 @@ Auf der Startseite **Profil wählen** öffnen. Unter **Microsoft** die Anmeldung
 
 ## CarrotClient-Mods
 
-Der Launcher bringt eigene Client-Mods für **Fabric mit Minecraft 1.21.1** mit (Quellcode in `client-mod/`). Auf der Seite **Client-Mods** wählst du eine passende Instanz oder erstellst mit **Neue CarrotClient-Instanz** eine neue, schaltest Funktionen an oder aus und drückst **Installieren**. Fabric API wird automatisch über Modrinth ergänzt. Im Spiel öffnet **Rechtsshift** das Menü, **C** zoomt.
+Der Launcher bringt eigene Client-Mods für **Fabric mit Minecraft 1.20.1, 1.21.1, 1.21.4, 1.21.8 und 1.21.11** mit (Quellcode in `client-mod/`). Auf der Seite **Client-Mods** wählst du eine passende Instanz oder erstellst mit **Neue CarrotClient-Instanz** eine neue, schaltest Funktionen an oder aus und drückst **Installieren**. Fabric API wird automatisch über Modrinth ergänzt. Im Spiel öffnet **Rechtsshift** das Menü, **C** zoomt.
 
 Enthalten sind Fullbright, Zoom, FPS-Anzeige, Koordinaten mit Biom, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten. Für Hunger und Sättigung installiert der Launcher auf Wunsch die originale [AppleSkin](https://modrinth.com/mod/appleskin)-Mod (gemeinfrei) gleich mit. Die Einstellungen liegen in `config/carrotclient.json` der Instanz. Bei jedem Start einer Instanz ersetzt der Launcher eine ältere CarrotClient-Mod durch die mitgelieferte Version und ergänzt fehlende Abhängigkeiten.
 
-Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle`). Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; Pull Requests und Pushes auf andere Branches als `main` prüfen den Mod-Build zusätzlich im Workflow „CarrotClient mod“ (temporäre Upload-Branches enthalten nur das Archiv und lösen ihn nicht aus).
+Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle` baut alle Versionen, `./gradlew -Pmc=1.21.4 singleBundle` nur eine). Jede Minecraft-Version hat eine Datei `client-mod/versions/<Version>.properties`; Code, der sich zwischen Versionen unterscheidet, liegt in `client-mod/src/compat/`. Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; Pull Requests und Pushes auf andere Branches als `main` prüfen den Mod-Build zusätzlich im Workflow „CarrotClient mod“ (temporäre Upload-Branches enthalten nur das Archiv und lösen ihn nicht aus).
 
 ## Sprache und Darstellung
 
@@ -26,12 +26,12 @@ Das Fenster passt beim Öffnen in den verfügbaren Bildschirmbereich. In kleiner
 
 ## Enthalten
 
-- Eigene Instanzen mit Namen, vier Farben, Vanilla, Fabric, Forge, NeoForge oder Quilt; Versionen ab Minecraft 1.16.
-- Installation aus den offiziellen Minecraft- und Loader-Metadaten, parallele Downloads, Prüfsummen, Wiederverwendung bereits geprüfter Dateien und Abbrechen von Downloads.
+- Eigene Instanzen mit Namen, vier Farben, Vanilla, Fabric, Forge, NeoForge oder Quilt; Versionen ab Minecraft 1.16, mit Vanilla auch ältere Versionen ab 1.8.
+- Installation aus den offiziellen Minecraft- und Loader-Metadaten, parallele Downloads, Prüfsummen, Wiederverwendung bereits geprüfter Dateien, eine Warteschlange für mehrere Downloads und Abbrechen einzelner Downloads.
 - Automatische, versionsgerechte Java-Laufzeit über Eclipse Temurin oder manuelle Auswahl von `java.exe`.
-- Microsoft-Anmeldung mit Lizenz- und Profilprüfung, automatisch erneuerter Sitzung und Abmeldung; alternativ ein ausdrücklich gewähltes Offline-Profil mit Spielernamen und passender Offline-UUID.
+- Microsoft-Anmeldung mit Lizenz- und Profilprüfung, automatisch erneuerter Sitzung, mehreren gespeicherten Konten mit schnellem Wechsel und Abmeldung; alternativ ein ausdrücklich gewähltes Offline-Profil mit Spielernamen und passender Offline-UUID.
 - Das bereitgestellte Flussbild als Standardbild für Instanzen, Seitenleiste und Instanzdialoge.
-- Arbeitsspeicher, Startauflösung, Snapshot-Auswahl und Minimierung beim Spielen.
+- Arbeitsspeicher, Java, Startauflösung und zusätzliche JVM-Argumente für alle Instanzen oder einzeln pro Instanz, Snapshot-Auswahl und Minimierung beim Spielen. Nach dem Spielen kommt der Launcher wieder nach vorn.
 - Discord Rich Presence: Hauptmenü im Launcher, Modloader und Minecraft-Version beim Spielen und ein Schalter zum Abschalten.
 - Der installierte Launcher prüft beim Start und jede Minute auf Updates, lädt sie im Hintergrund und installiert sie mit einem Neustart, sobald das Spiel und laufende Vorgänge beendet sind.
 - Live-Suche und direkte Installation von Modrinth-Mods, Shadern und Ressourcenpaketen mit Versionsprüfung und erforderlichen Abhängigkeiten; Mod-Updates und Aktivieren/Deaktivieren.
@@ -40,7 +40,7 @@ Das Fenster passt beim Öffnen in den verfügbaren Bildschirmbereich. In kleiner
 - Eigene Instanzbilder und Symbole, Beschreibungen, Favoriten und zuletzt gespielte Instanz.
 - Automatische Backups vor Mod- und Versionsänderungen, manuelle Sicherungen und Wiederherstellung mit zusätzlichem Rettungsbackup.
 - Verständliche Absturzhinweise und bereinigter Diagnoseexport ohne automatischen Upload.
-- Eigene Spielordner, gespeicherte Spielzeit, Spielprotokolle und Archivieren von Instanzen mit Erhalt der Welten.
+- Eigene Spielordner, gespeicherte Spielzeit, Live-Spielkonsole mit Suche, die Protokolle der letzten zehn Starts und Archivieren von Instanzen mit Erhalt der Welten.
 
 ## Navigation und Startseite
 
@@ -182,6 +182,6 @@ Electron, React und Vite, mit isoliertem Renderer und schmaler IPC-Schnittstelle
 - `electron/ipc/` verbindet diese Dienste nach Bereichen (Launcher, Konten, Instanzen, Inhalte, Server, Skins, Screenshots) über eine gemeinsame, geprüfte Brücke.
 - `src/pages/` enthält die Seiten, `src/components/` Rahmen, Seitenleiste, Titelleiste, Dialog und 3D-Skinvorschau, `src/modals/` die Dialoge, `src/lib/` Übersetzung und Hilfsfunktionen und `src/styles/` die Stylesheets.
 
-Die 3D-Vorschau nutzt die Bibliothek skinview3d (MIT). Das Startseitenbanner verwendet den bereitgestellten Minecraft-Screenshot (`public/home-landscape.png`), der proportional auf die vorhandene Bannergröße zugeschnitten wird. Das neue Flussbild für Instanzen liegt unter `public/instance-landscape.png`. Das Karottenlogo ist eine eigene SVG-Grafik. Inter und Space Grotesk liegen lokal bei; die Oberfläche benötigt keinen externen Font-Dienst. Logo und Icon lassen sich mit `node scripts/art.cjs` und `node scripts/icon.cjs` neu generieren. Das Icon-Skript benötigt `sharp` (in der Codex-Umgebung mitgeliefert).
+Die 3D-Vorschau nutzt die Bibliothek skinview3d (MIT). Das Startseitenbanner verwendet den bereitgestellten Minecraft-Screenshot (`public/home-landscape.webp`), der proportional auf die vorhandene Bannergröße zugeschnitten wird. Das neue Flussbild für Instanzen liegt unter `public/instance-landscape.webp`. Das Karottenlogo ist eine eigene SVG-Grafik. Inter und Space Grotesk liegen lokal bei; die Oberfläche benötigt keinen externen Font-Dienst. Logo und Icon lassen sich mit `node scripts/art.cjs` und `node scripts/icon.cjs` neu generieren. Das Icon-Skript benötigt `sharp` (in der Codex-Umgebung mitgeliefert).
 
 Unabhängiges Community-Projekt. Nicht mit Mojang, Microsoft oder Modrinth verbunden. Minecraft wird nicht mitgeliefert.

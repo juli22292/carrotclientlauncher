@@ -10,6 +10,7 @@ module.exports = function registerLauncher({ bind }, ctx) {
     ...ctx.store.data,
     account: ctx.auth.public(),
     microsoftAccount: ctx.auth.microsoftPublic(),
+    microsoftAccounts: ctx.auth.accountsPublic(),
     offlineProfile: ctx.auth.offlinePublic(),
     authState: ctx.auth.state(),
     microsoftClientId: MICROSOFT_CLIENT_ID,

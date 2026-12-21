@@ -101,3 +101,67 @@ test('upgrading saved settings removes identity overrides while preserving insta
     assert.equal('username' in migrated.settings,false); assert.equal('microsoftClientId' in migrated.settings,false);
   }finally{assert.equal(path.dirname(root),os.tmpdir());assert.ok(path.basename(root).startsWith('carrot-unit-'));await fs.rm(root,{recursive:true,force:true});}
 });
+
+test('legacy versions from 1.8 get modern arguments and only vanilla', () => {
+  const { modernize, listed } = require('../electron/core/engine.cjs');
+  const legacy = modernize({ id:'1.8.9', minecraftArguments:'--username ${auth_player_name} --version ${version_name}', libraries:[] });
+  assert.equal(legacy.legacy,true);
+  assert.deepEqual(legacy.arguments.game,['--username','${auth_player_name}','--version','${version_name}']);
+  assert.ok(legacy.arguments.jvm.includes('${classpath}'));
+  const modern={arguments:{game:[],jvm:[]}};assert.equal(modernize(modern),modern);
+  assert.equal(listed({type:'release',releaseTime:'2015-12-09T00:00:00Z'}),true);
+  assert.equal(listed({type:'snapshot',releaseTime:'2015-12-09T00:00:00Z'}),false);
+  assert.equal(listed({type:'release',releaseTime:'2013-01-01T00:00:00Z'}),false);
+  assert.equal(listed({type:'snapshot',releaseTime:'2024-01-01T00:00:00Z'}),true);
+  assert.equal(maven({name:'org.lwjgl.lwjgl:lwjgl-platform:2.9.4',downloads:{classifiers:{}}}),null);
+});
+
+test('instance settings override memory, Java, resolution and JVM arguments for one instance only', async () => {
+  const { parseJvmArgs, validateInstanceSettings } = require('../electron/core/store.cjs');
+  assert.deepEqual(parseJvmArgs('-XX:+UseG1GC  -Dname="a b"'),['-XX:+UseG1GC','-Dname=a b']);
+  assert.throws(()=>parseJvmArgs('-Da="open'));
+  assert.deepEqual(validateInstanceSettings({jvmArgs:'notAnOption'}),{});
+  assert.deepEqual(validateInstanceSettings({width:1920}),{});
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'carrot-unit-'));
+  let child;
+  try {
+    const store=await new Store(root).init();
+    const a=await store.create({name:'Big pack',version:'1.21.1',loader:'vanilla'}),b=await store.create({name:'Vanilla',version:'1.21.1',loader:'vanilla'});
+    await store.update(a.id,{settings:{memory:2048,width:1920,height:1080,jvmArgs:'-XX:+UseZGC -Dcarrot.test=yes'}});
+    assert.equal(store.effective(a.id).memory,2048);assert.equal(store.effective(b.id).memory,store.data.settings.memory);
+    assert.equal(store.effective(a.id).width,1920);
+    a.installed=true;const game=store.directory(a.id);
+    await fs.writeFile(path.join(game,'profile.json'),JSON.stringify({java:'unused.exe',baseVersion:'1.21.1',profile:{id:'1.21.1',type:'release',mainClass:'net.minecraft.client.main.Main',assetIndex:{id:'test'},libraries:[],arguments:{jvm:[],game:[{rules:[{action:'allow',features:{has_custom_resolution:true}}],value:['--width','${resolution_width}']}]}}}));
+    let args;
+    const engine=new Engine(store,()=>{},{spawnProcess:(_java,values)=>{args=values;child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();setImmediate(()=>child.emit('spawn'));return child;}});
+    await engine.launch(a.id,offlineSession('Steve'));
+    assert.ok(args.includes('-Xmx2048M'));assert.ok(args.includes('-XX:+UseZGC'));assert.ok(args.includes('-Dcarrot.test=yes'));assert.ok(args.includes('-Dlog4j2.formatMsgNoLookups=true'));
+    assert.ok(args.indexOf('-XX:+UseZGC')<args.indexOf('net.minecraft.client.main.Main'));
+    assert.equal(args[args.indexOf('--width')+1],'1920');
+    child.stdout.write('first line\nsecond');
+    await new Promise(r=>setTimeout(r,300));
+    assert.deepEqual(engine.liveLog(a.id).lines,['first line']);
+    child.emit('exit',0);await store.pending;
+    assert.deepEqual(engine.liveLog(a.id).lines,['first line','second']);assert.equal(engine.liveLog(a.id).running,false);
+    await store.update(a.id,{settings:{}});assert.equal('settings' in store.instance(a.id),false);
+  }finally{child?.emit('exit',0);assert.equal(path.dirname(root),os.tmpdir());await fs.rm(root,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
+});
+
+test('downloads wait in a queue and a waiting download can be cancelled on its own', async () => {
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'carrot-unit-'));
+  try {
+    const store=await new Store(root).init();
+    const a=await store.create({name:'A',version:'1.21.1',loader:'vanilla'}),b=await store.create({name:'B',version:'1.21.1',loader:'vanilla'}),c=await store.create({name:'C',version:'1.21.1',loader:'vanilla'});
+    const engine=new Engine(store,()=>{});
+    let release;const gate=new Promise(r=>{release=r;});const order=[];
+    engine.versions=async()=>{order.push('versions');await gate;throw new Error('stop');};
+    const first=engine.install(a.id).catch(e=>e.message),second=engine.install(b.id).catch(e=>e.message),third=engine.install(c.id).catch(e=>e.message);
+    assert.equal(engine.install(a.id),engine.installs.get(a.id));
+    await new Promise(r=>setImmediate(r));
+    assert.deepEqual(engine.status().queued,[b.id,c.id]);assert.equal(engine.busy.instanceId,a.id);
+    const waiting=engine.jobs.find(j=>j.instanceId===c.id);assert.equal(waiting.state,'queued');
+    engine.cancel(waiting.id);assert.equal(await third,'Download abgebrochen.');assert.equal(waiting.state,'cancelled');
+    release();assert.equal(await first,'stop');assert.equal(await second,'stop');
+    assert.equal(order.length,2);assert.equal(engine.busy,null);assert.equal(engine.queue.length,0);
+  }finally{assert.equal(path.dirname(root),os.tmpdir());await fs.rm(root,{recursive:true,force:true,maxRetries:5});}
+});
