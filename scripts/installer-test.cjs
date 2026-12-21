@@ -38,7 +38,7 @@ async function main() {
     assert.equal(JSON.parse(asar.extractFile(archive, 'package.json')).version, require('../package.json').version);
     const feed = await fs.readFile(path.join(directory, 'resources/app-update.yml'), 'utf8');
     assert.match(feed, /provider: generic/);
-    assert.match(feed, /https:\/\/github\.com\/juli22292\/carrotclientlauncher-downloads\/releases\/latest\/download\//);
+    assert.match(feed, /https:\/\/github\.com\/juli22292\/carrotclientlauncher\/releases\/latest\/download\//);
     assert.deepEqual(asar.extractFile(archive, path.join('installer', 'update-public.pem')), await fs.readFile('installer/update-public.pem'));
     app = await electron.launch({ executablePath: executable, env, timeout: 60000 });
     const page = await app.firstWindow();

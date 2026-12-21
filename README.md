@@ -4,7 +4,7 @@ Ein eigenständiger Minecraft-Java-Launcher für Windows 10/11 (64 Bit), mit deu
 
 ## Öffnen
 
-**[Windows-Installer herunterladen](https://github.com/juli22292/carrotclientlauncher-downloads/releases/latest/download/CarrotClientLauncher-Setup-x64.exe)** und `CarrotClientLauncher-Setup-x64.exe` öffnen. Diese Datei lädt beim Ausführen die aktuelle stabile Version und öffnet den Installationsassistenten. Der Standardordner heißt `%LOCALAPPDATA%\Programs\CarrotClientLauncherApp`.
+**[Windows-Installer herunterladen](https://github.com/juli22292/carrotclientlauncher/releases/latest/download/CarrotClientLauncher-Setup-x64.exe)** und `CarrotClientLauncher-Setup-x64.exe` öffnen. Diese Datei lädt beim Ausführen die aktuelle stabile Version und öffnet den Installationsassistenten. Der Standardordner heißt `%LOCALAPPDATA%\Programs\CarrotClientLauncherApp`.
 
 Die portable EXE bleibt verfügbar. Automatische Installation von Updates ist für die installierte Ausgabe vorgesehen. Instanzen und Profile bleiben beim Wechsel zur installierten Ausgabe im bisherigen Datenordner.
 
@@ -76,11 +76,11 @@ Neue Modpacks werden unter **Entdecken → Modpacks** global gesucht. Ein einzel
 
 ## Launcher-Updates
 
-Der universelle Installer und der installierte Launcher beziehen Dateien aus dem [öffentlichen Download-Repository](https://github.com/juli22292/carrotclientlauncher-downloads/releases). Die Website kann dauerhaft auf den Installer verlinken. Für den Download und die Updates ist kein GitHub-Konto erforderlich.
+Der universelle Installer und der installierte Launcher beziehen Dateien aus den [Releases dieses Repositorys](https://github.com/juli22292/carrotclientlauncher/releases). Die Website kann dauerhaft auf den Installer verlinken. Für den Download und die Updates ist kein GitHub-Konto erforderlich.
 
 Der Launcher prüft beim Start und danach alle 60 Sekunden. Er lädt die neuere stabile Version automatisch herunter. Das Update wird nach einer kurzen Ruhezeit installiert und der Launcher neu gestartet. Solange Minecraft läuft, ein Dialog offen ist oder Änderungen gespeichert werden müssen, wartet der Launcher. Vor einem Update prüft er die Signatur der Versionsdatei sowie Größe und SHA-512 des vollständigen Installers.
 
-Versionen bis 0.0.7 verwenden den bisherigen GitHub-Kanal. Dort steht 0.0.8 einmalig als Übergang bereit. Nutzer dieser älteren Versionen können den angebotenen Übergang einmal manuell installieren oder den universellen Installer ausführen. Ab 0.0.8 nutzt der Launcher den getrennten Kanal.
+Launcher bis einschließlich 0.1.3 suchen Updates noch im früheren Download-Repository, das es nicht mehr gibt. Wer eine dieser Versionen installiert hat, lädt den Installer einmal neu herunter; danach kommen alle Updates aus diesem Repository.
 
 ## Microsoft-Anmeldung
 
@@ -163,15 +163,13 @@ Die Tests prüfen den Minutentakt, automatische Downloads, die Installation nach
 
 Quellcode wird nicht direkt auf `main` gepusht. `node scripts/upload-source.cjs --message "<Nachricht>"` lädt ihn als Archiv auf einen temporären Branch `upload/…` hoch. Der Workflow „Unpack launcher source“ prüft und entpackt das Archiv, veröffentlicht es als Commit von `github-actions[bot]` auf `main` und löscht den temporären Branch wieder. Danach lokal `node scripts/upload-source.cjs --sync` ausführen.
 
-Ist dabei die Versionsnummer in `package.json` gestiegen, startet der Workflow anschließend den Windows-Release. Er baut und testet die Version, erstellt einen Release-Entwurf im öffentlichen Download-Repository, lädt alle Dateien hoch und markiert den vollständigen Release als aktuell.
+Ist dabei die Versionsnummer in `package.json` gestiegen, startet der Workflow anschließend den Windows-Release. Er baut und testet die Version, erstellt mit dem eingebauten `GITHUB_TOKEN` einen Release-Entwurf in diesem Repository, lädt alle Dateien hoch und markiert den vollständigen Release als aktuell.
 
-Das Download-Repository enthält nur eine README und die Release-Dateien. Dazu zählen `CarrotClientLauncher-Setup-x64.exe`, der vollständige Installationsassistent, die portable EXE, `latest.json`, `latest.json.sig`, die bisherigen Update-Metadaten und die Prüfsummen.
+Jeder Release enthält `CarrotClientLauncher-Setup-x64.exe`, den vollständigen Installationsassistenten, die portable EXE, `latest.json`, `latest.json.sig`, die Update-Metadaten und die Prüfsummen.
 
-Die private GitHub App erhält **Contents: Read and write** für genau `juli22292/carrotclientlauncher-downloads`. In den Actions-Einstellungen des Quellrepos stehen die Variable `RELEASE_APP_CLIENT_ID` und das Secret `RELEASE_APP_PRIVATE_KEY`. Die App erstellt nur ein kurzlebiges Token für diesen Release-Schritt. Der Repository-Token wird für das einmalige Übergangsrelease im bisherigen Repository verwendet.
+Für das Veröffentlichen ist keine zusätzliche GitHub App nötig; der Workflow nutzt das automatisch bereitgestellte `GITHUB_TOKEN` mit `contents: write`.
 
 Das Actions-Secret `UPDATE_SIGNING_KEY` enthält den privaten RSA-Schlüssel. Installer und Launcher enthalten den öffentlichen Schlüssel `installer/update-public.pem`. Das Signieren läuft in einem eigenen CI-Schritt nach dem Build. Der private Schlüssel braucht eine gesicherte Backup-Kopie. Eine Änderung des Vertrauensschlüssels erfordert eine geplante Migration.
-
-Vor dem Wechsel auf privat den öffentlichen Installer und das Übergangsrelease 0.0.8 prüfen. Nutzer von 0.0.7, die erst nach dem Wechsel aktualisieren, benötigen einmalig den universellen Installer. Danach bleiben Installation und Updates unabhängig vom Quellrepo. Bereits früher veröffentlichte Kopien bleiben durch einen Sichtbarkeitswechsel abrufbar, wenn jemand sie gesichert hat. Die ausgelieferte Electron-Anwendung enthält lesbaren Anwendungscode im Paket.
 
 Für Version 0.2.2 hat zusätzlich die installierte Discord-Desktop-App die Hauptmenü-Aktivität mit der eigenen Application ID und dem konfigurierten Bild bestätigt. Die Anzeige beim Spielen wurde mit kontrollierten Spielprozessen geprüft; ein echter Minecraft-Start benötigt weiterhin das lizenzierte Konto auf dem Ziel-PC.
 

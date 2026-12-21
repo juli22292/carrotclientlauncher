@@ -81,7 +81,7 @@ namespace CarrotClientLauncher.Setup
 
     internal sealed class ReleaseSource : IDisposable
     {
-        private const string Repository = "https://github.com/juli22292/carrotclientlauncher-downloads";
+        private const string Repository = "https://github.com/juli22292/carrotclientlauncher";
         private const int MetadataLimit = 32768;
         private const int SignatureLimit = 2048;
         private readonly HttpClient client;

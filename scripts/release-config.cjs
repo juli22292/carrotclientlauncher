@@ -1,8 +1,7 @@
 const { version } = require('../package.json');
 
-const sourceRepo = 'juli22292/carrotclientlauncher';
-const downloadRepo = 'juli22292/carrotclientlauncher-downloads';
-const bridgeVersion = '0.0.8';
+// Source code, releases and installers all live in this one repository.
+const repo = 'juli22292/carrotclientlauncher';
 const tag = 'v' + version;
 const fullInstaller = 'carrotclientlaunchersetup.exe';
 const bootstrap = 'CarrotClientLauncher-Setup-x64.exe';
@@ -35,4 +34,4 @@ async function releaseAt(repo, path, token) {
   return response.json();
 }
 
-module.exports = { version, sourceRepo, downloadRepo, bridgeVersion, tag, fullInstaller, bootstrap, files, stableVersion, compareVersions, releaseAt };
+module.exports = { version, repo, tag, fullInstaller, bootstrap, files, stableVersion, compareVersions, releaseAt };

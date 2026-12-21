@@ -1,7 +1,6 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const assert = require('node:assert/strict');
-const { version, tag, bridgeVersion, sourceRepo, downloadRepo, files, releaseAt, stableVersion, compareVersions } = require('./release-config.cjs');
+const { version, tag, repo, files, releaseAt, stableVersion, compareVersions } = require('./release-config.cjs');
 
 function gh(args) {
   const result = spawnSync('gh', args, { stdio: 'inherit', windowsHide: true });
@@ -9,25 +8,17 @@ function gh(args) {
 }
 
 async function main() {
-  const bridge = process.argv[2] === '--bridge';
-  if (bridge && version !== bridgeVersion) throw new Error('Only the migration release is published to the source repository.');
-  const repo = bridge ? sourceRepo : downloadRepo;
   const output = path.resolve(process.env.CARROT_RELEASE_DIR || 'release');
   const [existing, latest] = await Promise.all([
     releaseAt(repo, 'tags/' + tag, process.env.GH_TOKEN),
     releaseAt(repo, 'latest', process.env.GH_TOKEN)
   ]);
   if (existing && !existing.draft) throw new Error(`${repo} ${tag} already exists. Published assets are immutable to this workflow.`);
-  if (!bridge && latest && (!stableVersion(latest.tag_name) || compareVersions(tag, latest.tag_name) < 0)) {
+  if (latest && (!stableVersion(latest.tag_name) || compareVersions(tag, latest.tag_name) < 0)) {
     throw new Error('This build would move the public update channel backwards.');
   }
-  if (bridge) {
-    const publicRelease = await releaseAt(downloadRepo, 'tags/' + tag);
-    assert(publicRelease && !publicRelease.draft && !publicRelease.prerelease, 'Publish and verify the download release before migrating the old channel.');
-  }
   if (!existing) {
-    const branch = bridge ? process.env.GITHUB_SHA || 'main' : 'main';
-    gh(['release', 'create', tag, '--repo', repo, '--target', branch, '--title',
+    gh(['release', 'create', tag, '--repo', repo, '--target', process.env.GITHUB_SHA || 'main', '--title',
       `CarrotClientLauncher ${version}`, '--notes-file', 'RELEASE-NOTES.md', '--draft']);
   }
   const paths = [...files, 'SHA256SUMS.txt'].map(file => path.join(output, file));

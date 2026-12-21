@@ -16,7 +16,7 @@ Diese Regeln gelten nur für dieses Repository: **juli22292/carrotclientlauncher
 4. Nach dem erfolgreichen Lauf lokal `node scripts/upload-source.cjs --sync` ausführen.
 
 Nie direkt auf `main` pushen. Ein Upload mit geänderter Version in `package.json` startet automatisch den
-Windows-Release. Die Version nur erhöhen, wenn Julian einen Release will.
+Windows-Release. Releases, Tags und Installer liegen in diesem Repository und werden nur vom Release-Workflow angelegt. Die Version nur erhöhen, wenn Julian einen Release will.
 
 Dateien unter `.github/workflows/` und `.github/unpack-rules.json` sind vom Upload ausgeschlossen
 (GitHub erlaubt dem Workflow-Token keine Workflow-Änderungen). Solche Änderungen nur nach Rückfrage pushen.

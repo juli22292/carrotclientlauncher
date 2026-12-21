@@ -4,7 +4,7 @@ const { lstat } = require('node:fs/promises');
 const path = require('node:path');
 const { Provider } = require('electron-updater');
 
-const RELEASES = 'https://github.com/juli22292/carrotclientlauncher-downloads/releases/';
+const RELEASES = 'https://github.com/juli22292/carrotclientlauncher/releases/';
 const LATEST_ASSETS = RELEASES + 'latest/download/';
 const SETUP_NAME = 'carrotclientlaunchersetup.exe';
 const MANIFEST_NAME = 'latest.json';

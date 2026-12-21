@@ -77,7 +77,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/juli22292/carrotclientlauncher-downloads/releases/latest/download/"
+        "url": "https://github.com/juli22292/carrotclientlauncher/releases/latest/download/"
       }
     ],
     "nsis": {
