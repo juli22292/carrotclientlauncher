@@ -1,4 +1,8 @@
-## CarrotClientLauncher 0.1.3
+## CarrotClientLauncher 1.0.0
+
+Die erste stabile Version. Lade **CarrotClientLauncher-Setup-x64.exe** herunter und starte sie. Der Installer holt immer die aktuelle Version und öffnet den Installationsassistenten.
+
+**Neues Zuhause für Downloads und Updates.** Installer und Updates kommen ab jetzt direkt aus diesem Repository. Wer schon eine ältere Version (bis 0.1.3) installiert hat, lädt den Installer einmal neu herunter. Deine Instanzen, Konten und Einstellungen bleiben dabei erhalten. Danach aktualisiert sich der Launcher wieder von selbst.
 
 **Neue Navigation.** Links findest du jetzt eine Leiste mit Gruppen: oben Spielen, Instanzen, Mods, Modpacks und Client, darunter **Aussehen** mit Skins, Ressourcenpaketen und Shadern und unter **Mehr** Server, Screenshots, Downloads und Einstellungen. Unten links sitzt dein Konto mit dem Kopf deines Skins.
 
