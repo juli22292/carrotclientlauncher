@@ -16,7 +16,7 @@ Der Launcher bringt eigene Client-Mods für **Fabric mit Minecraft 1.21.1** mit 
 
 Enthalten sind Fullbright, Zoom, FPS-Anzeige, Koordinaten mit Biom, Rüstungsanzeige, Tastenanzeige und Dauer-Sprinten. Für Hunger und Sättigung installiert der Launcher auf Wunsch die originale [AppleSkin](https://modrinth.com/mod/appleskin)-Mod (gemeinfrei) gleich mit. Die Einstellungen liegen in `config/carrotclient.json` der Instanz. Bei jedem Start einer Instanz ersetzt der Launcher eine ältere CarrotClient-Mod durch die mitgelieferte Version und ergänzt fehlende Abhängigkeiten.
 
-Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle`). Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; jeder Push auf andere Branches prüft den Mod-Build zusätzlich im Workflow „CarrotClient mod“.
+Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle`). Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; Pull Requests und Pushes auf andere Branches als `main` prüfen den Mod-Build zusätzlich im Workflow „CarrotClient mod“ (temporäre Upload-Branches enthalten nur das Archiv und lösen ihn nicht aus).
 
 ## Sprache und Darstellung
 
