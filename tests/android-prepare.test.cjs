@@ -18,12 +18,35 @@ test('brandText renames visible texts but keeps links and credits', () => {
   assert.match(result, /Based on Amethyst/);
 });
 
+const button = (name, key, displayInGame, displayInMenu) => ({ name, keycodes: [key, 0, 0, 0], displayInGame, displayInMenu, width: 69.6, height: 69.6, dynamicX: '0', dynamicY: '0' });
+const layout = () => ({
+  mControlDataList: [
+    button('Inventory', 69, true, false), button('Right\nClick', -4, true, true), button('Left\nClick', -3, true, true),
+    button('Middle\nClick', -6, true, true), button('CTRL', 341, false, true), button('Shift', 340, false, true)
+  ],
+  mDrawerDataList: [{ buttonProperties: [button('Mouse\nToggle', -5, true, true), button('Chat', 84, true, true), button('Keyboard', -1, true, true)] }]
+});
+
 test('addControls adds the CarrotClient keys and keeps the existing buttons', () => {
-  const inventory = { name: 'Inventory', keycodes: [69, 0, 0, 0], width: 100, height: 40, dynamicY: '0' };
-  const { mControlDataList: list } = addControls({ mControlDataList: [inventory] });
-  assert.deepEqual(list.map(c => [c.name, c.keycodes[0]]), [['Inventory', 69], ['Carrot', 344], ['Zoom', 67]]);
-  assert.deepEqual(inventory.keycodes, [69, 0, 0, 0]);
-  assert.throws(() => addControls({ mControlDataList: [] }));
+  const { mControlDataList: list } = addControls(layout());
+  const keys = list.filter(c => c.displayInGame).map(c => [c.name, c.keycodes[0]]);
+  assert.deepEqual(keys, [['Inventory', 69], ['Right\nClick', -4], ['Left\nClick', -3], ['Middle\nClick', -6], ['Carrot', 344], ['Zoom', 67]]);
+  assert.throws(() => addControls({ mControlDataList: [], mDrawerDataList: [] }));
+});
+
+test('menu buttons stand in a column at the right edge and exist only once', () => {
+  const menu = addControls(layout()).mControlDataList.filter(c => c.displayInMenu);
+  assert.deepEqual(menu.map(c => c.name).sort(), ['CTRL', 'Left\nClick', 'Mid\nClick', 'Right\nClick', 'Shift']);
+  assert.equal(new Set(menu.map(c => c.dynamicY)).size, 5);
+  for (const c of menu) {
+    assert.equal(c.displayInGame, false);
+    assert.equal(c.dynamicX, '1 * ${screen_width} - ${width} - ${margin}');
+  }
+});
+
+test('buttons without effect are hidden while playing or in menus', () => {
+  const [mouse, chat, keyboard] = addControls(layout()).mDrawerDataList[0].buttonProperties;
+  assert.deepEqual([mouse, chat, keyboard].map(b => [b.displayInGame, b.displayInMenu]), [[false, true], [true, false], [true, true]]);
 });
 
 test('the phone app signs in with the same Microsoft app as the Windows launcher', () => {

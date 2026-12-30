@@ -33,7 +33,7 @@ function brandText(text) {
   });
 }
 
-/** Adds touch buttons for the keys of the CarrotClient mod: Right Shift (menu) and C (zoom). */
+/** Adds touch buttons for the keys of the CarrotClient mod, Right Shift (menu) and C (zoom), and tidies up the others. */
 function addControls(layout) {
   const template = layout.mControlDataList.find(control => control.name === 'Inventory');
   if (!template) throw new Error('Die Standard-Steuerung hat sich geändert.');
@@ -43,6 +43,26 @@ function addControls(layout) {
       dynamicX: '1.0 * ${screen_width} - (px(' + offset + ') / 100.0 * ${preferred_scale}) - (${margin} * ' + (index + 4) + ')'
     });
   });
+  // Mouse and modifier buttons for menus stand in one column at the right edge. The upstream ones cover
+  // the middle right of the screen, where they took the taps meant for the cards of the mod menu.
+  ['Left\nClick', 'Right\nClick', 'Middle\nClick', 'Shift', 'CTRL'].forEach((name, index) => {
+    const button = layout.mControlDataList.find(control => control.name === name && control.displayInMenu);
+    if (!button) throw new Error(`Der Knopf ${name} fehlt in der Standard-Steuerung.`);
+    const place = {
+      name: name === 'Middle\nClick' ? 'Mid\nClick' : name, displayInGame: false, displayInMenu: true, width: 52, height: 52,
+      dynamicX: '1 * ${screen_width} - ${width} - ${margin}',
+      dynamicY: `1 * \${screen_height} - (\${height} + \${margin}) * ${index + 1}`
+    };
+    if (button.displayInGame) {
+      button.displayInMenu = false;
+      layout.mControlDataList.push({ ...button, keycodes: [...button.keycodes], ...place });
+    } else Object.assign(button, place);
+  });
+  // Buttons that do nothing while playing or in menus are hidden there.
+  for (const button of layout.mDrawerDataList.flatMap(drawer => drawer.buttonProperties)) {
+    if (button.name === 'Mouse\nToggle') button.displayInGame = false;
+    if (['Third\nPerson', 'Debug\nMenu', 'Chat', 'HUD\nToggle', 'Player\nList'].includes(button.name)) button.displayInMenu = false;
+  }
   return layout;
 }
 

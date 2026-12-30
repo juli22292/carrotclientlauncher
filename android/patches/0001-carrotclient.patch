@@ -186,6 +186,26 @@ index 8124b0c..07a7d08 100644
          // Check if we are at the root then
          if(getVisibleFragment("ROOT") != null){
              finish();
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java
+index 2cf7b8b..23bc3a2 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java
+@@ -12,6 +12,7 @@ import static org.lwjgl.glfw.CallbackBridge.sendKeyPress;
+ import static org.lwjgl.glfw.CallbackBridge.windowHeight;
+ import static org.lwjgl.glfw.CallbackBridge.windowWidth;
+ 
++import de.carrotclient.mobile.CarrotControls;
+ import android.app.Activity;
+ import android.app.AlertDialog;
+ import android.content.ClipData;
+@@ -297,6 +298,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
+     }
+ 
+     private void loadControls() {
++        CarrotControls.update(Tools.getGameDirPath(minecraftProfile));
+         try {
+             // Load keys
+             mControlLayout.loadLayout(
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
 index 76ca98c..c1a42b1 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
@@ -462,6 +482,145 @@ index 2667a5b..7780425 100644
      private RuntimeException getResponseThrowable(HttpURLConnection conn) throws IOException {
          Log.i("MicrosoftLogin", "Error code: " + conn.getResponseCode() + ": " + conn.getResponseMessage());
          if(conn.getResponseCode() == 429) {
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlLayout.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlLayout.java
+index 92d0b53..253218a 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlLayout.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlLayout.java
+@@ -252,7 +252,7 @@ public class ControlLayout extends FrameLayout {
+ 
+ 		mControlVisible = isVisible;
+ 		for(ControlInterface button : getButtonChildren()){
+-			button.setVisible(((button.getProperties().displayInGame && isGrabbing()) || (button.getProperties().displayInMenu && !isGrabbing())) && isVisible);
++			button.setVisible(button.isShownIn(isGrabbing()) && isVisible);
+ 		}
+ 	}
+ 
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java
+index 54f21b2..7749460 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java
+@@ -190,6 +190,28 @@ public class ControlButton extends TextView implements ControlInterface {
+         return false;
+     }
+ 
++    @Override
++    public void onGrabState(boolean isGrabbing) {
++        syncKeys(isGrabbing);
++        ControlInterface.super.onGrabState(isGrabbing);
++    }
++
++    /**
++     * Keys are released while their button is hidden and toggled ones are pressed again when it returns.
++     * Otherwise the key stays down, and another button for the same key has no effect.
++     */
++    protected void syncKeys(boolean isGrabbing) {
++        if(getControlLayoutParent() == null || getControlLayoutParent().getModifiable()) return;
++        if(!isShownIn(isGrabbing)) {
++            if(isActivated()) sendKeyPresses(false);
++        } else if(mIsToggled && !isActivated()) {
++            // Posted, so that the buttons which get hidden release their keys first.
++            post(() -> {
++                if(mIsToggled && !isActivated() && isShownIn(CallbackBridge.isGrabbing())) sendKeyPresses(true);
++            });
++        }
++    }
++
+     public void sendKeyPresses(boolean isDown){
+         setActivated(isDown);
+         for(int keycode : mProperties.keycodes){
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlDrawer.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlDrawer.java
+index 1f7bbad..7255324 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlDrawer.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlDrawer.java
+@@ -42,18 +42,13 @@ public class ControlDrawer extends ControlButton {
+     public void addButton(ControlSubButton button){
+         buttons.add(button);
+         syncButtons();
+-        setControlButtonVisibility(button, areButtonsVisible);
+-    }
+-
+-    private void setControlButtonVisibility(ControlButton button, boolean isVisible){
+-        button.getControlView().setVisibility(isVisible ? VISIBLE : GONE);
++        button.updateVisibility(areButtonsVisible);
+     }
+ 
+     private void switchButtonVisibility(){
+         areButtonsVisible = !areButtonsVisible;
+-        int visibility = areButtonsVisible ? VISIBLE : GONE;
+-        for(ControlButton button : buttons){
+-            button.getControlView().setVisibility(visibility);
++        for(ControlSubButton button : buttons){
++            button.updateVisibility(areButtonsVisible);
+         }
+     }
+ 
+@@ -131,7 +126,7 @@ public class ControlDrawer extends ControlButton {
+         setVisibility(visibility);
+         if(visibility == GONE || areButtonsVisible) {
+             for(ControlSubButton button : buttons){
+-                button.getControlView().setVisibility(isVisible ? VISIBLE : (!mProperties.isHideable && getVisibility() == GONE) ? VISIBLE : View.GONE);
++                button.updateVisibility(isVisible);
+             }
+         }
+     }
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlInterface.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlInterface.java
+index 6ae683a..5e38768 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlInterface.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlInterface.java
+@@ -4,6 +4,7 @@ import static android.view.View.GONE;
+ import static android.view.View.VISIBLE;
+ import static net.kdt.pojavlaunch.prefs.LauncherPreferences.PREF_BUTTONSIZE;
+ 
++import de.carrotclient.mobile.CarrotControls;
+ import android.annotation.SuppressLint;
+ import android.graphics.drawable.GradientDrawable;
+ import android.util.Log;
+@@ -65,7 +66,13 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
+     @Override
+     default void onGrabState(boolean isGrabbing) {
+         if (getControlLayoutParent() != null && getControlLayoutParent().getModifiable()) return; // Disable when edited
+-        setVisible(((getProperties().displayInGame && isGrabbing) || (getProperties().displayInMenu && !isGrabbing)) && getControlLayoutParent().areControlVisible());
++        setVisible(isShownIn(isGrabbing) && getControlLayoutParent().areControlVisible());
++    }
++
++    /** Whether the button has a purpose while playing (grabbing) or in a menu. */
++    default boolean isShownIn(boolean isGrabbing) {
++        return (isGrabbing ? getProperties().displayInGame : getProperties().displayInMenu)
++                && CarrotControls.isUsable(getProperties());
+     }
+ 
+     default ControlLayout getControlLayoutParent() {
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlSubButton.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlSubButton.java
+index 8bdb4fe..891aea0 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlSubButton.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlSubButton.java
+@@ -9,6 +9,8 @@ import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
+ import net.kdt.pojavlaunch.customcontrols.ControlLayout;
+ import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
+ 
++import org.lwjgl.glfw.CallbackBridge;
++
+ @SuppressLint("ViewConstructor")
+ public class ControlSubButton extends ControlButton {
+ 
+@@ -35,9 +37,16 @@ public class ControlSubButton extends ControlButton {
+         //setVisibility(isVisible ? VISIBLE : (!mProperties.isHideable && parentDrawer.getVisibility() == GONE) ? VISIBLE : View.GONE);
+     }
+ 
++    /** Shown while the drawer is open, but only where the button has a purpose. */
++    void updateVisibility(boolean isDrawerOpen) {
++        boolean isEditing = parentDrawer.parentLayout.getModifiable();
++        setVisibility(isDrawerOpen && (isEditing || isShownIn(CallbackBridge.isGrabbing())) ? VISIBLE : GONE);
++    }
++
+     @Override
+     public void onGrabState(boolean isGrabbing) {
+-        // STUB, visibility lifecycle handled by the ControlDrawer
++        // Visibility lifecycle handled by the ControlDrawer
++        syncKeys(isGrabbing);
+     }
+ 
+     @Override
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
 index 19bb36b..5f0b205 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java

@@ -1,7 +1,7 @@
 # CarrotClientLauncher für Android
 
-Die Handy-Version startet **Minecraft: Java Edition** direkt auf dem Handy. Sie ist eine erste Testversion (0.1.1)
-und hat eine eigene Versionsnummer in `version.properties`. Der Windows-Launcher und seine Updates hängen nicht davon ab.
+Die Handy-Version startet **Minecraft: Java Edition** direkt auf dem Handy. Die fertige APK liegt
+bei den [Releases](https://github.com/juli22292/carrotclientlauncher/releases), die Versionsnummer steht in `version.properties`.
 
 ## Was sie kann
 
@@ -15,9 +15,8 @@ Java wird beim ersten Start passend zur Minecraft-Version heruntergeladen (Java 
 
 ## Stand der Tests
 
-Im Android-Emulator (Android 11) geprüft: Startseite hoch und quer, Anmeldeseite ohne Verbindung, Einstellungen, Touch-Editor
-und „CarrotClient einrichten“ für 1.21.11 und 26.4.1 mit Fabric, Fabric API und Mod.
-Noch nicht geprüft: Anmeldung mit einem echten Konto, AppleSkin-Download, Java-Download, Spielstart und die Leistung auf echten Handys.
+Im Android-Emulator (Android 11) geprüft: Startseite, Anmeldeseite ohne Verbindung, Einstellungen, „CarrotClient einrichten“
+und alle Touch-Knöpfe, jeder mit der Taste, die er an das Spiel sendet. Der Spielstart wurde auf einem echten Handy geprüft.
 
 ## Unterbau und Lizenz
 

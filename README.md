@@ -24,7 +24,7 @@ Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; Pull R
 
 ## Handy-Version (Android)
 
-Im Ordner `android/` liegt eine erste Testversion für Android-Handys. Sie startet Minecraft: Java Edition direkt auf dem Handy, im Stil dieses Launchers und mit den CarrotClient-Mods. Unterbau ist das Open-Source-Projekt [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android) (LGPL v3). Funktionen, Lizenz und Bauanleitung stehen in [android/README.md](android/README.md).
+Im Ordner `android/` liegt die Version für Android-Handys. Die APK steht bei den [Releases](https://github.com/juli22292/carrotclientlauncher/releases). Sie startet Minecraft: Java Edition direkt auf dem Handy, im Stil dieses Launchers und mit den CarrotClient-Mods. Unterbau ist das Open-Source-Projekt [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android) (LGPL v3). Funktionen, Lizenz und Bauanleitung stehen in [android/README.md](android/README.md).
 
 ## Sprache und Darstellung
 

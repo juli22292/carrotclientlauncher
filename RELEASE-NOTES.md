@@ -1,11 +1,11 @@
-## CarrotClientLauncher 1.1.0
+## CarrotClientLauncher 1.1.1
 
-Installierte Launcher ab 1.0.0 aktualisieren sich von selbst. Neu installieren geht wie gewohnt mit **CarrotClientLauncher-Setup-x64.exe**.
+**Neu: CarrotClient für Android.** Minecraft: Java Edition läuft damit direkt auf dem Handy, mit den CarrotClient-Mods für 1.16 bis 26.4.1. Lade **CarrotClient-Android-1.1.1.apk** herunter und öffne sie auf einem 64-Bit-Handy. Wer eine der Testversionen hatte, installiert diese App daneben und meldet sich neu an.
 
-**CarrotClient-Mods für alle Versionen ab 1.16.** Die eigenen Client-Mods laufen jetzt auf Fabric mit jeder Minecraft-Version von 1.16 bis 26.4.1. Bestehende Instanzen bekommen die neue Mod-Version beim nächsten Start automatisch.
+**Touch-Knöpfe repariert.**
 
-**Zoom repariert.** Die Taste C war bis Minecraft 1.21.8 schon von Minecraft selbst belegt, deshalb passierte beim Zoomen nichts. Jetzt funktioniert der Zoom auch dann, wenn zwei Funktionen auf derselben Taste liegen.
+- Die Knöpfe für Maustasten, Shift und Strg lagen in Menüs über den rechten Karten des Mod-Menüs und haben dort das Antippen abgefangen. Sie stehen jetzt in einer Spalte am rechten Rand.
+- Schleichen, Sprinten und die Spielerliste bleiben nach einem Menü nicht mehr hängen und reagieren wieder beim ersten Tippen.
+- Knöpfe, die im Spiel oder im Menü nichts bewirken, werden dort ausgeblendet. „Carrot“ und „Zoom“ erscheinen nur noch in Profilen mit der CarrotClient-Mod.
 
-**AppleSkin.** Für Minecraft 1.16 bis 1.16.3 und 1.17 gibt es AppleSkin nicht. Der Launcher zeigt das jetzt an und installiert alles andere trotzdem.
-
-**Minecraft 1.17 ohne eigenes Java.** Der Launcher lädt das dafür nötige Java 16 jetzt automatisch, vorher brach die Installation ab, wenn es auf dem PC fehlte. Direkt mit einem Server startet 1.17 nicht mehr, weil Minecraft selbst dabei abstürzt. Der Launcher öffnet dort das Hauptmenü.
+**Windows.** Am Windows-Launcher ändert sich nichts. Installierte Launcher ab 1.0.0 aktualisieren sich von selbst, neu installieren geht mit **CarrotClientLauncher-Setup-x64.exe**.
