@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carrot_setup_title">Set up CarrotClient</string>
+    <string name="carrot_setup_text">Installs Fabric, Fabric API and the CarrotClient mod as its own profile. In the game, the Carrot button opens the mod menu.</string>
+    <string name="carrot_setup_version">Minecraft version</string>
+    <string name="carrot_setup_appleskin">Also install AppleSkin</string>
+    <string name="carrot_setup_start">Install</string>
+    <string name="carrot_setup_progress">Setting up CarrotClient: %1$s</string>
+    <string name="carrot_setup_done">CarrotClient is ready. Tap Play.</string>
+    <string name="carrot_setup_missing">This build does not contain the CarrotClient mod.</string>
+    <string name="carrot_new_profile">New profile</string>
+    <string name="carrot_controls">Controls</string>
+    <string name="carrot_install_mod">Install mod (.jar)</string>
+    <string name="carrot_folder">Game folder</string>
+    <string name="carrot_logs">Share logs</string>
+    <string name="carrot_website">Website</string>
+    <string name="carrot_login_title">Sign in with Microsoft</string>
+    <string name="carrot_login_text">Open the Microsoft page and enter this code there. The code is copied for you. Then come back to this app.</string>
+    <string name="carrot_login_open">Copy code and open page</string>
+    <string name="carrot_login_retry">New code</string>
+    <string name="carrot_login_loading">Requesting code…</string>
+    <string name="carrot_login_waiting">Waiting for your confirmation…</string>
+    <string name="carrot_login_expired">The code has expired. Request a new one.</string>
+    <string name="carrot_login_declined">The sign-in was declined.</string>
+    <string name="carrot_login_network">The sign-in service cannot be reached. Check your connection.</string>
+    <string name="carrot_login_copied">Code copied</string>
+    <string name="carrot_login_forbidden">Minecraft refuses access for this launcher (HTTP 403).</string>
+    <string name="carrot_login_again">Your sign-in has expired. Please sign in again.</string>
+    <string name="carrot_about_title">Licenses and origin</string>
+    <string name="carrot_about_text">This app is based on Amethyst and PojavLauncher (LGPLv3). Tap to open the source code. Not affiliated with Mojang or Microsoft.</string>
+    <string name="carrot_account_microsoft">Microsoft account</string>
+    <string name="carrot_account_local">Local account</string>
+</resources>

@@ -1,0 +1,562 @@
+diff --git a/app_pojavlauncher/build.gradle b/app_pojavlauncher/build.gradle
+index 11a696b..8cfc2f2 100644
+--- a/app_pojavlauncher/build.gradle
++++ b/app_pojavlauncher/build.gradle
+@@ -2,57 +2,11 @@ plugins {
+     id 'com.android.application' version '9.3.1'
+ }
+ 
+-static def getDate() { return new Date().format('yyyyMMdd') }
+-
+-def getVersionName = {
+-    // Get the last version tag, as well as the short head of the last commit
+-    String TAG = ""
+-    String semVer = "1.1.7"
+-    // Used by the fallback for github actions
+-    String TAG_PART_COMMIT = ""
+-    String TAG_STRING
+-
+-    try {
+-        TAG = providers.exec {
+-            commandLine 'git', 'describe', '--tags'
+-            ignoreExitValue = true
+-        }.getStandardOutput().asText.get()
+-    } catch (Exception e) {
+-        e.printStackTrace()
+-    }
+-
+-    // Fallback for action builds
+-    if (TAG.toString().trim().isEmpty()) {
+-        try {
+-            TAG_PART_COMMIT = providers.exec {
+-                commandLine 'git', 'describe', '--always', '--tags'
+-                ignoreExitValue = true
+-            }.getStandardOutput().asText.get()
+-        } catch (Exception ignored) {
+-        }
+-    }
+-
+-
+-    if(!TAG.isBlank()){
+-        TAG_STRING = TAG
+-    }else {
+-        if(TAG_PART_COMMIT.isBlank()){
+-             //Fallback no repo
+-            return ("LOCAL-" + "${getDate()}")
+-        }else {
+-            // Used by github actions
+-            TAG_STRING =  'amethyst-legacy-' + "${getDate()}" + "-" + TAG_PART_COMMIT.toString().trim()
+-        }
+-
+-    }
+-
+-    def isRelease = project.gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+-    if(!isRelease){
+-        return TAG_STRING.trim().replace("-g", "-") + "-" + "debug-" + semVer
+-    }else {
+-        return TAG_STRING.trim().replace("-g", "-") + "-" + "release-" + semVer
+-    }
+-}
++// android/version.properties of the CarrotClientLauncher repository, copied by prepare.cjs
++def carrotVersion = new Properties()
++file("carrot-version.properties").withInputStream { carrotVersion.load(it) }
++// One architecture keeps the APK small: -PcarrotAbi=arm64-v8a (phones) or x86_64 (emulator)
++def carrotAbi = (project.findProperty("carrotAbi") ?: "arm64-v8a").toString()
+ 
+ def getCFApiKey = {
+     String key = System.getenv("CURSEFORGE_API_KEY");
+@@ -86,10 +40,10 @@ android {
+             keyPassword "android"
+         }
+         customRelease {
+-            storeFile file("aamc_upload.jks")
+-            storePassword System.getenv("GPLAY_KEYSTORE_PASSWORD")
+-            keyAlias "android_github_release"
+-            keyPassword System.getenv("GPLAY_KEYSTORE_PASSWORD")
++            storeFile file(System.getenv("CARROT_KEYSTORE") ?: "missing.jks")
++            storePassword System.getenv("CARROT_KEYSTORE_PASSWORD")
++            keyAlias "carrotclient"
++            keyPassword System.getenv("CARROT_KEYSTORE_PASSWORD")
+         }
+         googlePlayBuild {
+             storeFile file("upload.jks")
+@@ -100,11 +54,12 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId "org.angelauramc.amethyst"
++        applicationId "de.carrotclient.launcher.mobile"
+         minSdkVersion 21
+         targetSdkVersion 34
+-        versionCode 10000000
+-        versionName getVersionName()
++        versionCode carrotVersion.versionCode.toInteger()
++        versionName carrotVersion.versionName
++        ndk { abiFilters(*carrotAbi.split(",")) }
+         multiDexEnabled true //important
+         resValue 'string', 'curseforge_api_key', getCFApiKey()
+         externalNativeBuild {
+@@ -122,11 +77,11 @@ android {
+             shrinkResources false
+             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+             signingConfig signingConfigs.customDebug
+-            resValue "string", "app_name", "Amethyst (Debug)"
+-            resValue "string", "app_short_name", "Amethyst (Debug)"
+-            resValue 'string', 'application_package', 'org.angelauramc.amethyst.debug'
+-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder.debug'
+-            resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.scoped.controlfolder.debug'
++            resValue "string", "app_name", "CarrotClient (Debug)"
++            resValue "string", "app_short_name", "CarrotClient (Debug)"
++            resValue 'string', 'application_package', 'de.carrotclient.launcher.mobile.debug'
++            resValue 'string', 'storageProviderAuthorities', 'de.carrotclient.launcher.mobile.scoped.gamefolder.debug'
++            resValue 'string', 'shareProviderAuthority', 'de.carrotclient.launcher.mobile.scoped.controlfolder.debug'
+         }
+         proguard {
+             initWith debug
+@@ -146,10 +101,10 @@ android {
+             // defaultConfig already set
+             // multiDexEnabled = true
+             // debuggable = true
+-            resValue "string", "app_name", "Amethyst"
+-            resValue "string", "app_short_name", "Amethyst"
+-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder'
+-            resValue 'string', 'application_package', 'org.angelauramc.amethyst'
++            resValue "string", "app_name", "CarrotClient"
++            resValue "string", "app_short_name", "CarrotClient"
++            resValue 'string', 'storageProviderAuthorities', 'de.carrotclient.launcher.mobile.scoped.gamefolder'
++            resValue 'string', 'application_package', 'de.carrotclient.launcher.mobile'
+         }
+         gplay {
+             initWith release
+diff --git a/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java b/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java
+index 8d5c65f..e420876 100644
+--- a/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java
++++ b/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java
+@@ -20,9 +20,11 @@ public class MineButton extends androidx.appcompat.widget.AppCompatButton {
+ 	}
+ 
+ 	public void init() {
+-		setTypeface(ResourcesCompat.getFont(getContext(), R.font.noto_sans_bold));
++		setTypeface(ResourcesCompat.getFont(getContext(), R.font.pixelify_sans));
++		setFontFeatureSettings("\"liga\" 0"); // Die fi-Ligatur der Schrift ist kaum lesbar
+ 		setBackground(ResourcesCompat.getDrawable(getResources(), R.drawable.mine_button_background, null));
+-		setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._13ssp));
++		setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._15ssp));
++		setTextColor(getResources().getColor(R.color.carrot_on_orange));
+ 	}
+ 
+ }
+diff --git a/app_pojavlauncher/src/main/java/com/kdt/mcgui/mcAccountSpinner.java b/app_pojavlauncher/src/main/java/com/kdt/mcgui/mcAccountSpinner.java
+index 479390e..b92eb26 100644
+--- a/app_pojavlauncher/src/main/java/com/kdt/mcgui/mcAccountSpinner.java
++++ b/app_pojavlauncher/src/main/java/com/kdt/mcgui/mcAccountSpinner.java
+@@ -126,7 +126,7 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
+     /* Triggered when we need to do microsoft login */
+     private final ExtraListener<Uri> mMicrosoftLoginListener = (key, value) -> {
+         mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
+-        new MicrosoftBackgroundLogin(false, value.getQueryParameter("code")).performLogin(
++        new MicrosoftBackgroundLogin(true, value.getQueryParameter("code")).performLogin(
+                 mProgressListener, mDoneListener, mErrorListener);
+         return false;
+     };
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java
+index 8124b0c..07a7d08 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java
+@@ -37,7 +37,6 @@ import net.kdt.pojavlaunch.extra.ExtraConstants;
+ import net.kdt.pojavlaunch.extra.ExtraCore;
+ import net.kdt.pojavlaunch.extra.ExtraListener;
+ import net.kdt.pojavlaunch.fragments.MainMenuFragment;
+-import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
+ import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
+ import net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener;
+ import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
+@@ -385,14 +384,6 @@ public class LauncherActivity extends BaseActivity {
+     /** Custom implementation to feel more natural when a backstack isn't present */
+     @Override
+     public void onBackPressed() {
+-        MicrosoftLoginFragment fragment = (MicrosoftLoginFragment) getVisibleFragment(MicrosoftLoginFragment.TAG);
+-        if(fragment != null){
+-            if(fragment.canGoBack()){
+-                fragment.goBack();
+-                return;
+-            }
+-        }
+-
+         // Check if we are at the root then
+         if(getVisibleFragment("ROOT") != null){
+             finish();
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
+index 76ca98c..c1a42b1 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
+@@ -79,8 +79,9 @@ public class NewJREUtil {
+     /** @return true if everything is good, false otherwise.  */
+     public static boolean installNewJreIfNeeded(Activity activity, JMinecraftVersionList.Version versionInfo) {
+         //Now we have the reliable information to check if our runtime settings are good enough
+-        if (versionInfo.javaVersion == null || versionInfo.javaVersion.component.equalsIgnoreCase("jre-legacy"))
+-            return true;
++        // Fabric and Forge versions do not name a runtime, the Minecraft version they inherit from does
++        if (versionInfo.javaVersion == null) return true;
++        if (versionInfo.javaVersion.component.equalsIgnoreCase("jre-legacy")) return installLegacyJre(activity);
+ 
+         int gameRequiredVersion = versionInfo.javaVersion.majorVersion;
+ 
+@@ -115,7 +116,7 @@ public class NewJREUtil {
+         if (selectedRankedRuntime.value instanceof InternalRuntime)
+             if (!checkInternalRuntime(assetManager, (InternalRuntime) selectedRankedRuntime.value)) {
+                 if (nearestInstalledRuntime == null) // If this was non-null then it would be a valid runtime and we can leave it be
+-                    tryDownloadRuntime(activity, gameRequiredVersion);
++                    tryDownloadRuntime(activity, nearestDownloadableVersion(gameRequiredVersion));
+                 // This means the internal runtime didn't extract so let's use installed instead
+                 // This also refreshes it so after the runtime download, it can find the new runtime
+                 selectedRankedRuntime = getNearestInstalledRuntime(gameRequiredVersion);
+@@ -158,6 +159,31 @@ public class NewJREUtil {
+         return true;
+     }
+ 
++    /** Minecraft 1.16.5 and older need Java 8, which this APK does not contain. */
++    private static boolean installLegacyJre(Activity activity) {
++        String name = MultiRTUtils.getExactJreName(8);
++        if (name == null) {
++            tryDownloadRuntime(activity, 8);
++            name = MultiRTUtils.getExactJreName(8);
++        }
++        if (name == null) return false;
++        LauncherProfiles.load();
++        MinecraftProfile profile = LauncherProfiles.getCurrentProfile();
++        // Keep a runtime the user picked for this profile
++        if (Tools.getRuntimeName(profile.javaDir) == null) {
++            profile.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX + name;
++            LauncherProfiles.write();
++        }
++        return true;
++    }
++
++    /** For example 1.17 asks for Java 16, which only exists as Java 17 for Android. */
++    private static int nearestDownloadableVersion(int version) {
++        for (ExternalRuntime runtime : ExternalRuntime.values())
++            if (runtime.majorVersion >= version) return runtime.majorVersion;
++        return version;
++    }
++
+     private static void showRuntimeFail(Activity activity, JMinecraftVersionList.Version verInfo) {
+         Tools.dialogOnUiThread(activity, activity.getString(R.string.global_error),
+                 activity.getString(R.string.multirt_nocompatiblert, verInfo.javaVersion.majorVersion));
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/PojavApplication.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/PojavApplication.java
+index 6a49727..4f94995 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/PojavApplication.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/PojavApplication.java
+@@ -39,7 +39,7 @@ public class PojavApplication extends Application {
+ 				// Write to file, since some devices may not able to show error
+ 				FileUtils.ensureParentDirectory(crashFile);
+ 				PrintStream crashStream = new PrintStream(crashFile);
+-				crashStream.append("Amethyst crash report\n");
++				crashStream.append("CarrotClientLauncher crash report\n");
+ 				crashStream.append(" - Time: ").append(DateFormat.getDateTimeInstance().format(new Date())).append("\n");
+ 				crashStream.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
+ 				crashStream.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
+index bf198fa..8f80efb 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
+@@ -114,11 +114,11 @@ import java.util.Map;
+ public final class Tools {
+     public  static final float BYTE_TO_MB = 1024 * 1024;
+     public static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+-    public static String APP_NAME = "Amethyst";
++    public static String APP_NAME = "CarrotClientLauncher";
+ 
+     public static final Gson GLOBAL_GSON = new GsonBuilder().setPrettyPrinting().create();
+ 
+-    public static final String URL_HOME = "https://wiki.angelauramc.dev";
++    public static final String URL_HOME = "https://launcher.carrot.gay/startseite";
+     public static String NATIVE_LIB_DIR;
+     public static String DIR_DATA; //Initialized later to get context
+     public static File DIR_CACHE;
+@@ -129,7 +129,7 @@ public final class Tools {
+ 
+     // New since 3.3.1
+     public static String DIR_ACCOUNT_NEW;
+-    public static String DIR_GAME_HOME = Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/Amethyst";
++    public static String DIR_GAME_HOME = Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/CarrotClient";
+     public static String DIR_GAME_NEW;
+     public static String GAME_PROFILES_FILE;
+ 
+@@ -159,7 +159,7 @@ public final class Tools {
+         if(SDK_INT >= 29) {
+             return ctx.getExternalFilesDir(null);
+         }else{
+-            return new File(Environment.getExternalStorageDirectory(),"games/Amethyst");
++            return new File(Environment.getExternalStorageDirectory(),"games/CarrotClient");
+         }
+     }
+ 
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
+index 2667a5b..7780425 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
+@@ -11,6 +11,8 @@ import androidx.annotation.Nullable;
+ 
+ import com.kdt.mcgui.ProgressLayout;
+ 
++import de.carrotclient.mobile.CarrotAccount;
++
+ import net.kdt.pojavlaunch.R;
+ import net.kdt.pojavlaunch.Tools;
+ import net.kdt.pojavlaunch.authenticator.listener.DoneListener;
+@@ -24,11 +26,9 @@ import org.json.JSONObject;
+ 
+ import java.io.IOException;
+ import java.io.OutputStream;
+-import java.io.UnsupportedEncodingException;
+ import java.net.HttpURLConnection;
+ import java.net.ProtocolException;
+ import java.net.URL;
+-import java.net.URLEncoder;
+ import java.nio.charset.StandardCharsets;
+ import java.util.Collections;
+ import java.util.Map;
+@@ -36,7 +36,6 @@ import java.util.Map;
+ /** Allow to perform a background login on a given account */
+ // TODO handle connection errors !
+ public class MicrosoftBackgroundLogin {
+-    private static final String authTokenUrl = "https://login.live.com/oauth20_token.srf";
+     private static final String xblAuthUrl = "https://user.auth.xboxlive.com/user/authenticate";
+     private static final String xstsAuthUrl = "https://xsts.auth.xboxlive.com/xsts/authorize";
+     private static final String mcLoginUrl = "https://api.minecraftservices.com/authentication/login_with_xbox";
+@@ -121,43 +120,11 @@ public class MicrosoftBackgroundLogin {
+         });
+     }
+ 
+-    public String acquireAccessToken(boolean isRefresh, String authcode) throws IOException, JSONException {
+-        URL url = new URL(authTokenUrl);
+-        Log.i("MicrosoftLogin", "isRefresh=" + isRefresh + ", authCode= "+authcode);
+-
+-        String formData = convertToFormData(
+-                "client_id", "00000000402b5328",
+-                isRefresh ? "refresh_token" : "code", authcode,
+-                "grant_type", isRefresh ? "refresh_token" : "authorization_code",
+-                "redirect_url", "https://login.live.com/oauth20_desktop.srf",
+-                "scope", "service::user.auth.xboxlive.com::MBI_SSL"
+-        );
+-
+-        Log.i("MicroAuth", formData);
+-
+-        //да пошла yf[eq1 она ваша джава 11
+-        HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+-        conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+-        conn.setRequestProperty("charset", "utf-8");
+-        conn.setRequestProperty("Content-Length", Integer.toString(formData.getBytes(StandardCharsets.UTF_8).length));
+-        conn.setRequestMethod("POST");
+-        conn.setUseCaches(false);
+-        conn.setDoInput(true);
+-        conn.setDoOutput(true);
+-        conn.connect();
+-        try(OutputStream wr = conn.getOutputStream()) {
+-            wr.write(formData.getBytes(StandardCharsets.UTF_8));
+-        }
+-        if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+-            JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+-            msRefreshToken = jo.getString("refresh_token");
+-            conn.disconnect();
+-            Log.i("MicrosoftLogin","Acess Token = " + jo.getString("access_token"));
+-            return jo.getString("access_token");
+-            //acquireXBLToken(jo.getString("access_token"));
+-        }else{
+-            throw getResponseThrowable(conn);
+-        }
++    /** The code is always a refresh token: the device code sign-in (de.carrotclient.mobile) returns one as well. */
++    public String acquireAccessToken(boolean isRefresh, String refreshToken) throws IOException {
++        String[] tokens = CarrotAccount.refresh(refreshToken);
++        msRefreshToken = tokens[1];
++        return tokens[0];
+     }
+ 
+     private String acquireXBLToken(String accessToken) throws IOException, JSONException {
+@@ -167,7 +134,7 @@ public class MicrosoftBackgroundLogin {
+         JSONObject properties = new JSONObject();
+         properties.put("AuthMethod", "RPS");
+         properties.put("SiteName", "user.auth.xboxlive.com");
+-        properties.put("RpsTicket", accessToken);
++        properties.put("RpsTicket", "d=" + accessToken);
+         data.put("Properties",properties);
+         data.put("RelyingParty", "http://auth.xboxlive.com");
+         data.put("TokenType", "JWT");
+@@ -183,7 +150,6 @@ public class MicrosoftBackgroundLogin {
+         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+             JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","Xbl Token = "+jo.getString("Token"));
+             return jo.getString("Token");
+             //acquireXsts(jo.getString("Token"));
+         }else{
+@@ -204,10 +170,8 @@ public class MicrosoftBackgroundLogin {
+         data.put("TokenType", "JWT");
+ 
+         String req = data.toString();
+-        Log.i("MicroAuth", req);
+         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+         setCommonProperties(conn, req);
+-        Log.i("MicroAuth", conn.getRequestMethod());
+         conn.connect();
+ 
+         try(OutputStream wr = conn.getOutputStream()) {
+@@ -219,7 +183,6 @@ public class MicrosoftBackgroundLogin {
+             String uhs = jo.getJSONObject("DisplayClaims").getJSONArray("xui").getJSONObject(0).getString("uhs");
+             String token = jo.getString("Token");
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","Xbl Xsts = " + token + "; Uhs = " + uhs);
+             return new String[]{uhs, token};
+             //acquireMinecraftToken(uhs,jo.getString("Token"));
+         }else if(conn.getResponseCode() == 401) {
+@@ -255,10 +218,11 @@ public class MicrosoftBackgroundLogin {
+             expiresAt = System.currentTimeMillis() + 86400000;
+             JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+             conn.disconnect();
+-            Log.i("MicrosoftLogin","MC token: "+jo.getString("access_token"));
+             mcToken = jo.getString("access_token");
+             //checkMcProfile(jo.getString("access_token"));
+             return jo.getString("access_token");
++        }else if(conn.getResponseCode() == 403) {
++            throw new PresentedException(R.string.carrot_login_forbidden);
+         }else{
+             throw getResponseThrowable(conn);
+         }
+@@ -341,7 +305,6 @@ public class MicrosoftBackgroundLogin {
+             if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+                 String s= Tools.read(conn.getInputStream());
+                 conn.disconnect();
+-                Log.i("MicrosoftLogin","profile:" + s);
+                 JSONObject jsonObject = new JSONObject(s);
+                 String name = (String) jsonObject.get("name");
+                 String uuid = (String) jsonObject.get("id");
+@@ -350,8 +313,6 @@ public class MicrosoftBackgroundLogin {
+                 );
+                 doesOwnGame = true;
+                 hasProfile = true;
+-                Log.i("MicrosoftLogin","UserName = " + name);
+-                Log.i("MicrosoftLogin","Uuid Minecraft = " + uuidDashes);
+                 mcName = name;
+                 mcUuid = uuidDashes;
+                 break;
+@@ -395,21 +356,6 @@ public class MicrosoftBackgroundLogin {
+         conn.setDoOutput(true);
+     }
+ 
+-    /**
+-     * @param data A series a strings: key1, value1, key2, value2...
+-     * @return the data converted as a form string for a POST request
+-     */
+-    private static String convertToFormData(String... data) throws UnsupportedEncodingException {
+-        StringBuilder builder = new StringBuilder();
+-        for(int i=0; i<data.length; i+=2){
+-            if (builder.length() > 0) builder.append("&");
+-            builder.append(URLEncoder.encode(data[i], "UTF-8"))
+-                    .append("=")
+-                    .append(URLEncoder.encode(data[i+1], "UTF-8"));
+-        }
+-        return builder.toString();
+-    }
+-
+     private RuntimeException getResponseThrowable(HttpURLConnection conn) throws IOException {
+         Log.i("MicrosoftLogin", "Error code: " + conn.getResponseCode() + ": " + conn.getResponseMessage());
+         if(conn.getResponseCode() == 429) {
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+index 19bb36b..5f0b205 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+@@ -23,6 +23,8 @@ import androidx.fragment.app.Fragment;
+ 
+ import com.kdt.mcgui.mcVersionSpinner;
+ 
++import de.carrotclient.mobile.CarrotSetupFragment;
++
+ import net.kdt.pojavlaunch.CustomControlsActivity;
+ import net.kdt.pojavlaunch.R;
+ import net.kdt.pojavlaunch.Tools;
+@@ -49,7 +51,8 @@ public class MainMenuFragment extends Fragment {
+     @Override
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         Button mNewsButton = view.findViewById(R.id.news_button);
+-        Button mDiscordButton = view.findViewById(R.id.discord_button);
++        Button mSetupButton = view.findViewById(R.id.carrot_setup_button);
++        Button mCreateProfileButton = view.findViewById(R.id.create_profile_button);
+         Button mCustomControlButton = view.findViewById(R.id.custom_control_button);
+         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
+         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
+@@ -60,7 +63,8 @@ public class MainMenuFragment extends Fragment {
+         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+ 
+         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
+-        mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
++        mSetupButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity(), () -> Tools.swapFragment(requireActivity(), CarrotSetupFragment.class, CarrotSetupFragment.TAG, null)));
++        mCreateProfileButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), ProfileTypeSelectFragment.class, ProfileTypeSelectFragment.TAG, null));
+         mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+         if (hasOnlineProfile()) {
+             mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation(false));
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SelectAuthFragment.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SelectAuthFragment.java
+index 5166206..8d7cdc0 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SelectAuthFragment.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/SelectAuthFragment.java
+@@ -10,6 +10,8 @@ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ import androidx.fragment.app.Fragment;
+ 
++import de.carrotclient.mobile.CarrotLoginFragment;
++
+ import net.kdt.pojavlaunch.R;
+ import net.kdt.pojavlaunch.Tools;
+ 
+@@ -25,7 +27,7 @@ public class SelectAuthFragment extends Fragment {
+         Button mMicrosoftButton = view.findViewById(R.id.button_microsoft_authentication);
+         Button mLocalButton = view.findViewById(R.id.button_local_authentication);
+ 
+-        mMicrosoftButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG, null));
++        mMicrosoftButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), CarrotLoginFragment.class, CarrotLoginFragment.TAG, null));
+         mLocalButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity(), () -> Tools.swapFragment(requireActivity(), LocalLoginFragment.class, LocalLoginFragment.TAG, null)));
+     }
+ }
+diff --git a/app_pojavlauncher/src/main/res/layout/fragment_select_auth_method.xml b/app_pojavlauncher/src/main/res/layout/fragment_select_auth_method.xml
+index 3595648..526c2c0 100644
+--- a/app_pojavlauncher/src/main/res/layout/fragment_select_auth_method.xml
++++ b/app_pojavlauncher/src/main/res/layout/fragment_select_auth_method.xml
+@@ -27,7 +27,7 @@
+         android:id="@+id/button_microsoft_authentication"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:text="Microsoft Account"
++        android:text="@string/carrot_account_microsoft"
+         android:textSize="@dimen/_12ssp"
+         android:layout_marginHorizontal="@dimen/_25sdp"
+         android:layout_marginBottom="@dimen/_20sdp"
+@@ -43,7 +43,7 @@
+         android:id="@+id/button_local_authentication"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:text="Local account"
++        android:text="@string/carrot_account_local"
+         android:textSize="@dimen/_12ssp"
+         android:layout_marginHorizontal="@dimen/_25sdp"
+         app:layout_constraintBottom_toBottomOf="@id/login_menu"
+diff --git a/app_pojavlauncher/src/main/res/xml/pref_main.xml b/app_pojavlauncher/src/main/res/xml/pref_main.xml
+index 402e22a..892a6ee 100644
+--- a/app_pojavlauncher/src/main/res/xml/pref_main.xml
++++ b/app_pojavlauncher/src/main/res/xml/pref_main.xml
+@@ -72,8 +72,12 @@
+         android:key="microphone_permission_request"
+         />
+ 
+-
+-
+-
++    <Preference
++        android:title="@string/carrot_about_title"
++        android:summary="@string/carrot_about_text">
++        <intent
++            android:action="android.intent.action.VIEW"
++            android:data="https://github.com/juli22292/carrotclientlauncher/tree/main/android" />
++    </Preference>
+ 
+ </PreferenceScreen>
+\ No newline at end of file

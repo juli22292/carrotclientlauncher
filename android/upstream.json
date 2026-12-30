@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/AngelAuraMC/Amethyst-Android.git",
+  "commit": "b0c24f8b7646aeda6dba23bdbb1c71d778ef904f",
+  "submodules": ["MioLibPatcher", "androidnsbypass"],
+  "remove": [
+    "app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MicrosoftLoginFragment.java",
+    "app_pojavlauncher/src/main/res/drawable/ic_pojav_full.webp",
+    "app_pojavlauncher/src/main/res/drawable/notif_icon.png",
+    "app_pojavlauncher/src/main/res/drawable/ic_launcher_monochrome.webp",
+    "app_pojavlauncher/src/main/ic_launcher-playstore.png"
+  ]
+}

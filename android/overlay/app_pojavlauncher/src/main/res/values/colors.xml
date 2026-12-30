@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same colours as src/styles/theme.css of the Windows launcher. -->
+<resources>
+    <color name="carrot_bg">#070B16</color>
+    <color name="carrot_panel">#0C1325</color>
+    <color name="carrot_panel_translucent">#E60C1325</color>
+    <color name="carrot_panel_2">#101A32</color>
+    <color name="carrot_line">#2A3B66</color>
+    <color name="carrot_rail">#10204A</color>
+    <color name="carrot_orange">#FF8A3D</color>
+    <color name="carrot_orange_hi">#FFB27A</color>
+    <color name="carrot_orange_lo">#B9501A</color>
+    <color name="carrot_on_orange">#1B0D03</color>
+    <color name="carrot_disabled">#2A2A35</color>
+    <color name="carrot_disabled_lo">#1A1A22</color>
+    <color name="carrot_scrim">#99070B16</color>
+
+    <!-- Names used by the upstream launcher -->
+    <color name="control_button_color">#4CC4C4C4</color>
+    <color name="control_button_pressed_color">#4D000000</color>
+    <color name="minebutton_color">@color/carrot_orange</color>
+    <color name="background_app">@color/carrot_bg</color>
+    <color name="divider">@color/carrot_line</color>
+    <color name="background_overlay">#1B2747</color>
+    <color name="background_status_bar">@color/carrot_rail</color>
+    <color name="background_bottom_bar">@color/carrot_panel</color>
+    <color name="primary_text">#E9EDF8</color>
+    <color name="secondary_text">#A3AED0</color>
+</resources>

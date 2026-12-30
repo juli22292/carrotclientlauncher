@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GridLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:columnCount="@integer/carrot_tile_columns">
+
+    <Button
+        android:id="@+id/create_profile_button"
+        style="@style/CarrotTile"
+        android:drawableTop="@drawable/ic_tile_add"
+        android:text="@string/carrot_new_profile"
+        android:layout_columnWeight="1" />
+
+    <Button
+        android:id="@+id/custom_control_button"
+        style="@style/CarrotTile"
+        android:drawableTop="@drawable/ic_tile_controls"
+        android:text="@string/carrot_controls"
+        android:layout_columnWeight="1" />
+
+    <Button
+        android:id="@+id/install_jar_button"
+        style="@style/CarrotTile"
+        android:drawableTop="@drawable/ic_tile_mod"
+        android:text="@string/carrot_install_mod"
+        android:layout_columnWeight="1" />
+
+    <Button
+        android:id="@+id/open_files_button"
+        style="@style/CarrotTile"
+        android:drawableTop="@drawable/ic_tile_folder"
+        android:text="@string/carrot_folder"
+        android:layout_columnWeight="1" />
+
+    <Button
+        android:id="@+id/share_logs_button"
+        style="@style/CarrotTile"
+        android:drawableTop="@drawable/ic_tile_logs"
+        android:text="@string/carrot_logs"
+        android:layout_columnWeight="1" />
+
+    <Button
+        android:id="@+id/news_button"
+        style="@style/CarrotTile"
+        android:drawableTop="@drawable/ic_tile_web"
+        android:text="@string/carrot_website"
+        android:layout_columnWeight="1" />
+
+</GridLayout>

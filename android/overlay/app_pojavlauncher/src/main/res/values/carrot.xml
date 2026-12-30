@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="carrot_tile_columns">2</integer>
+    <dimen name="carrot_header_height">132dp</dimen>
+
+    <style name="CarrotTile" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">84dp</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:background">@drawable/carrot_tile</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontFeatureSettings">\"liga\" 0</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="CarrotLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:textColor">@color/secondary_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="CarrotTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontFeatureSettings">\"liga\" 0</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carrot_setup_title">CarrotClient einrichten</string>
+    <string name="carrot_setup_text">Installiert Fabric, Fabric API und die CarrotClient-Mod als eigenes Profil. Im Spiel öffnet der Carrot-Knopf das Mod-Menü.</string>
+    <string name="carrot_setup_version">Minecraft-Version</string>
+    <string name="carrot_setup_appleskin">AppleSkin mitinstallieren</string>
+    <string name="carrot_setup_start">Installieren</string>
+    <string name="carrot_setup_progress">CarrotClient wird eingerichtet: %1$s</string>
+    <string name="carrot_setup_done">CarrotClient ist bereit. Tippe auf Spielen.</string>
+    <string name="carrot_setup_missing">Diese Ausgabe enthält die CarrotClient-Mod nicht.</string>
+    <string name="carrot_new_profile">Neues Profil</string>
+    <string name="carrot_controls">Steuerung</string>
+    <string name="carrot_install_mod">Mod installieren (.jar)</string>
+    <string name="carrot_folder">Spielordner</string>
+    <string name="carrot_logs">Logs teilen</string>
+    <string name="carrot_website">Website</string>
+    <string name="carrot_login_title">Mit Microsoft anmelden</string>
+    <string name="carrot_login_text">Öffne die Microsoft-Seite und gib dort diesen Code ein. Er wird für dich kopiert. Komm danach in diese App zurück.</string>
+    <string name="carrot_login_open">Code kopieren und Seite öffnen</string>
+    <string name="carrot_login_retry">Neuer Code</string>
+    <string name="carrot_login_loading">Code wird angefordert …</string>
+    <string name="carrot_login_waiting">Warte auf deine Bestätigung …</string>
+    <string name="carrot_login_expired">Der Code ist abgelaufen. Fordere einen neuen an.</string>
+    <string name="carrot_login_declined">Die Anmeldung wurde abgelehnt.</string>
+    <string name="carrot_login_network">Der Anmeldedienst ist nicht erreichbar. Prüfe deine Verbindung.</string>
+    <string name="carrot_login_copied">Code kopiert</string>
+    <string name="carrot_login_forbidden">Minecraft verweigert diesem Launcher den Zugriff (HTTP 403).</string>
+    <string name="carrot_login_again">Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.</string>
+    <string name="carrot_about_title">Lizenzen und Herkunft</string>
+    <string name="carrot_about_text">Diese App basiert auf Amethyst und PojavLauncher (LGPLv3). Tippe, um den Quellcode zu öffnen. Keine Verbindung zu Mojang oder Microsoft.</string>
+    <string name="carrot_account_microsoft">Microsoft-Konto</string>
+    <string name="carrot_account_local">Lokales Konto</string>
+</resources>

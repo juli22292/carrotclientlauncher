@@ -18,6 +18,10 @@ Enthalten sind Fullbright, Zoom, FPS-Anzeige, Koordinaten mit Biom, Rüstungsanz
 
 Die Mod wird mit Java 21 und Gradle gebaut (`cd client-mod && ./gradlew launcherBundle` baut alle Versionen, `./gradlew -Pmc=1.21.4 singleBundle` nur eine). Jede Minecraft-Version hat eine Datei `client-mod/versions/<Version>.properties`; Code, der sich zwischen Versionen unterscheidet, liegt in `client-mod/src/compat/`. Der Release-Workflow baut sie automatisch und legt sie dem Installer bei; Pull Requests und Pushes auf andere Branches als `main` prüfen den Mod-Build zusätzlich im Workflow „CarrotClient mod“ (temporäre Upload-Branches enthalten nur das Archiv und lösen ihn nicht aus).
 
+## Handy-Version (Android)
+
+Im Ordner `android/` liegt eine erste Testversion für Android-Handys. Sie startet Minecraft: Java Edition direkt auf dem Handy, im Stil dieses Launchers und mit den CarrotClient-Mods. Unterbau ist das Open-Source-Projekt [Amethyst](https://github.com/AngelAuraMC/Amethyst-Android) (LGPL v3). Funktionen, Lizenz und Bauanleitung stehen in [android/README.md](android/README.md).
+
 ## Sprache und Darstellung
 
 Oben rechts lässt sich zwischen **Deutsch** und **English** wechseln. Die Änderung gilt sofort für Navigation, Dialoge, Hinweise, Update-Anzeigen und Discord-Aktivität und wird für den nächsten Start gespeichert. Dieselbe Auswahl steht unter **Einstellungen → Sprache & Oberfläche**. Instanznamen, Dateinamen und Inhalte von Modrinth-Autoren bleiben erhalten. Zahlen und Zeitangaben folgen der ausgewählten Sprache.
