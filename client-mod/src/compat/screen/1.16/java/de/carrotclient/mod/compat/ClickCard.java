@@ -1,0 +1,33 @@
+package de.carrotclient.mod.compat;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.network.chat.Component;
+
+/** A widget that draws itself and reacts to a click. */
+public abstract class ClickCard extends AbstractWidget {
+    protected ClickCard(int x, int y, int width, int height, Component message) {
+        super(x, y, width, height, message);
+    }
+
+    protected abstract void clicked();
+
+    protected abstract void paint(Draw draw, boolean hovered);
+
+    protected abstract Component narration();
+
+    @Override
+    public void renderButton(PoseStack context, int mouseX, int mouseY, float delta) {
+        paint(new Draw(context), isHovered);
+    }
+
+    @Override
+    public void onClick(double mouseX, double mouseY) {
+        clicked();
+    }
+
+    @Override
+    protected net.minecraft.network.chat.MutableComponent createNarrationMessage() {
+        return narration().copy();
+    }
+}

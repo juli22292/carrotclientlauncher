@@ -4,14 +4,12 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
-    // Newer Minecraft versions need a newer Loom; versions/<version>.properties names it.
-    def props = new Properties()
-    file('gradle.properties').withInputStream { props.load(it) }
-    def mc = startParameter.projectProperties.mc ?: props.default_minecraft
-    def target = new Properties()
-    file("versions/${mc}.properties").withInputStream { target.load(it) }
     plugins {
-        id 'fabric-loom' version target.loom_version
+        // Up to 1.21.11 the game is obfuscated and the jar has to be remapped; 26.1 and newer ship with real names.
+        id 'net.fabricmc.fabric-loom-remap' version loom_version
+        id 'net.fabricmc.fabric-loom' version loom_version
     }
 }
 rootProject.name = 'carrotclient-mod'
+// Without -Pmc only launcherBundle is available. It starts one build per entry of "builds" and needs no Loom itself.
+if (startParameter.projectProperties.containsKey('mc')) rootProject.buildFileName = 'mod.gradle'

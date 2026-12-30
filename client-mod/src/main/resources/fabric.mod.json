@@ -15,8 +15,8 @@
   "mixins": ["carrotclient.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",
-    "fabric-api": "*",
-    "minecraft": "${minecraft_version}",
+    "${fabric_api}": "*",
+    "minecraft": ["${minecraft_version}"],
     "java": ">=${java_version}"
   }
 }

@@ -1,44 +1,30 @@
 package de.carrotclient.mod;
 
-import de.carrotclient.mod.mixin.SimpleOptionAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.SimpleOption;
+import de.carrotclient.mod.compat.Gamma;
 
-/** Raises the gamma option beyond the vanilla slider while Fullbright is on. */
+/** Raises the brightness beyond the vanilla slider while Fullbright is on. */
 public final class Fullbright {
     private static final double BRIGHT = 16.0;
     private static Double original;
 
     private Fullbright() {}
 
-    @SuppressWarnings("unchecked")
-    private static SimpleOptionAccessor<Double> gamma() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.options == null) return null;
-        SimpleOption<Double> option = client.options.getGamma();
-        return (SimpleOptionAccessor<Double>) (Object) option;
-    }
-
     public static void apply() {
-        SimpleOptionAccessor<Double> gamma = gamma();
-        if (gamma == null) return;
         if (Feature.FULLBRIGHT.enabled()) {
-            if (original == null) original = Math.min(1.0, gamma.carrot$getValue());
-            gamma.carrot$setValue(BRIGHT);
+            if (original == null) original = Math.min(1.0, Gamma.get());
+            Gamma.set(BRIGHT);
         } else if (original != null) {
-            gamma.carrot$setValue(original);
+            Gamma.set(original);
             original = null;
         }
     }
 
-    /** Called before options.txt is written so the file keeps a valid vanilla gamma value. */
+    /** Called before options.txt is written so the file keeps a valid vanilla brightness. */
     public static void beforeSave() {
-        SimpleOptionAccessor<Double> gamma = gamma();
-        if (gamma != null && original != null) gamma.carrot$setValue(original);
+        if (original != null) Gamma.set(original);
     }
 
     public static void afterSave() {
-        SimpleOptionAccessor<Double> gamma = gamma();
-        if (gamma != null && original != null) gamma.carrot$setValue(BRIGHT);
+        if (original != null) Gamma.set(BRIGHT);
     }
 }

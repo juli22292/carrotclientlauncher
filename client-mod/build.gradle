@@ -1,89 +1,60 @@
-plugins {
-    id 'fabric-loom'
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+
+// ./gradlew launcherBundle           builds every jar and writes dist/mod-info.json for the launcher.
+// ./gradlew -Pmc=<build> singleBundle builds one jar (see mod.gradle).
+
+def windows = System.getProperty('os.name').toLowerCase().contains('windows')
+
+// Loom and Minecraft 26.1 need Java 25. GitHub runners name their JDKs in JAVA_HOME_<version>_X64.
+def findJava25 = {
+    if (JavaVersion.current().majorVersion.toInteger() >= 25) return System.getProperty('java.home')
+    def named = ['JAVA_HOME_25_X64', 'JAVA_HOME_25_ARM64', 'JAVA_HOME_25_arm64'].collect { System.getenv(it) }.find { it && new File(it).directory }
+    if (named) return named
+    throw new GradleException('Zum Bauen der Mod wird Java 25 benötigt. Setze JAVA_HOME oder JAVA_HOME_25_X64 auf ein JDK 25.')
 }
 
-// One Gradle run builds the mod for one Minecraft version: -Pmc=<version>.
-// launcherBundle (without -Pmc) builds every version from minecraft_versions one after another.
-def mc = (project.findProperty('mc') ?: project.default_minecraft).toString()
-def versionFile = file("versions/${mc}.properties")
-if (!versionFile.exists()) throw new GradleException("Unbekannte Minecraft-Version ${mc}: versions/${mc}.properties fehlt.")
-def target = new Properties()
-versionFile.withInputStream { target.load(it) }
-def javaVersion = target.java_version.toInteger()
-def mcParts = mc.tokenize('.')*.toInteger()
-def mcNumber = mcParts[1] * 100 + (mcParts.size() > 2 ? mcParts[2] : 0)
-// Code that differs between Minecraft versions lives in src/compat/<group>.
-def compatGroup = mcNumber < 2100 ? 'mc1_20' : mcNumber < 2102 ? 'mc1_21_1' : mcNumber < 2106 ? 'mc1_21_2' : mcNumber < 2109 ? 'mc1_21_6' : 'mc1_21_9'
-
-version = "${project.mod_version}+mc${mc}"
-group = project.maven_group
-
-base { archivesName = project.archives_base_name }
-
-sourceSets.main.java.srcDir "src/compat/${compatGroup}/java"
-
-dependencies {
-    minecraft "com.mojang:minecraft:${target.minecraft_version}"
-    mappings "net.fabricmc:yarn:${target.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_version}"
-}
-
-processResources {
-    inputs.property 'version', project.version
-    inputs.property 'minecraft_version', target.minecraft_version
-    inputs.property 'java_version', javaVersion
-    filesMatching(['fabric.mod.json', 'carrotclient.mixins.json']) {
-        expand 'version': project.version, 'minecraft_version': target.minecraft_version, 'java_version': javaVersion
-    }
-}
-
-tasks.withType(JavaCompile).configureEach { it.options.release = javaVersion }
-
-java {
-    toolchain { languageVersion = JavaLanguageVersion.of(21) }
-}
-
-def jarName = "carrotclient-mod-${project.mod_version}-mc${mc}.jar".toString()
-
-// Copies the jar for this Minecraft version to dist/ and records it in dist/builds/.
-tasks.register('singleBundle', Copy) {
-    dependsOn remapJar
-    from(remapJar.archiveFile)
-    into(layout.projectDirectory.dir('dist'))
-    rename { jarName }
-    doLast {
-        file('dist/builds').mkdirs()
-        file("dist/builds/${mc}.json").text = groovy.json.JsonOutput.toJson([minecraft: mc, file: jarName])
-    }
-}
-
-// Builds every version and writes dist/mod-info.json for the launcher package.
 tasks.register('launcherBundle') {
+    def root = projectDir
+    def builds = project.property('builds').tokenize(',')*.trim()
+    def modVersion = project.property('mod_version')
+    def workers = (project.findProperty('workers') ?: '3').toInteger()
     doLast {
-        delete 'dist'
-        def versions = project.minecraft_versions.tokenize(',')*.trim()
-        def windows = System.getProperty('os.name').toLowerCase().contains('windows')
-        def wrapper = file(windows ? 'gradlew.bat' : 'gradlew').absolutePath
-        for (v in versions) {
-            println "CarrotClient-Mod für Minecraft ${v} …"
-            def result = providers.exec {
-                workingDir projectDir
-                commandLine windows ? ['cmd', '/c', wrapper, "-Pmc=${v}", 'singleBundle', '--no-daemon'] : [wrapper, "-Pmc=${v}", 'singleBundle', '--no-daemon']
-                ignoreExitValue = true
+        def java25 = findJava25()
+        def dist = new File(root, 'dist')
+        dist.deleteDir()
+        def run = { String build ->
+            def wrapper = new File(root, windows ? 'gradlew.bat' : 'gradlew').absolutePath
+            // Own project cache and build folder per version, so that several builds can run side by side.
+            def command = (windows ? ['cmd', '/c', wrapper] : ['sh', wrapper]) + ["-Pmc=${build}".toString(), 'singleBundle', '--no-daemon', '--project-cache-dir', ".gradle/${build}".toString()]
+            for (attempt in 1..2) {
+                def builder = new ProcessBuilder(command).directory(root).redirectErrorStream(true)
+                builder.environment().put('JAVA_HOME', java25)
+                def process = builder.start()
+                process.outputStream.close()
+                def output = process.inputStream.getText('UTF-8')
+                if (process.waitFor() == 0) { println "CarrotClient-Mod ${build} gebaut."; return }
+                // Downloads fail now and then, so every build gets a second try.
+                if (attempt == 2) throw new GradleException("Build ${build} fehlgeschlagen:\n" + output.readLines().takeRight(60).join('\n'))
             }
-            def output = result.standardOutput.asText.get() + result.standardError.asText.get()
-            if (result.result.get().exitValue != 0) throw new GradleException("Build für Minecraft ${v} fehlgeschlagen:\n" + output.readLines().takeRight(60).join('\n'))
         }
-        def builds = versions.collect { v -> new groovy.json.JsonSlurper().parse(file("dist/builds/${v}.json")) }
-        delete 'dist/builds'
-        def newest = builds.last()
-        file('dist/mod-info.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
-            version  : project.mod_version,
+        // The first build fills the shared caches, the others follow in parallel.
+        run(builds.first())
+        def pool = Executors.newFixedThreadPool(workers)
+        try {
+            pool.invokeAll(builds.drop(1).collect { b -> ({ run(b) } as Callable) })*.get()
+        } finally {
+            pool.shutdownNow()
+        }
+        def entries = builds.collectMany { b -> new groovy.json.JsonSlurper().parse(new File(dist, "builds/${b}.json")) }
+        new File(dist, 'builds').deleteDir()
+        def newest = entries.last()
+        new File(dist, 'mod-info.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            version  : modVersion,
             loader   : 'fabric',
             minecraft: newest.minecraft,
             file     : newest.file,
-            builds   : builds
-        ]))
+            builds   : entries
+        ])), 'UTF-8')
     }
 }

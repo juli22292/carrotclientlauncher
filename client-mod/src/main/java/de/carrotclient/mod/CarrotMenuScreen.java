@@ -1,19 +1,17 @@
 package de.carrotclient.mod;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.screen.narration.NarrationPart;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
-
-import java.util.List;
+import de.carrotclient.mod.compat.ClickCard;
+import de.carrotclient.mod.compat.CompatScreen;
+import de.carrotclient.mod.compat.Draw;
+import de.carrotclient.mod.compat.Screens;
+import de.carrotclient.mod.compat.Texts;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /** The in-game menu that opens with Right Shift: a pixel panel with one card per feature. */
-public class CarrotMenuScreen extends de.carrotclient.mod.compat.CompatScreen {
+public class CarrotMenuScreen extends CompatScreen {
     static final int ORANGE = 0xFFFF8A3D;
     static final int ORANGE_DARK = 0xFFB9501A;
     static final int PANEL = 0xD90A1020;
@@ -36,7 +34,7 @@ public class CarrotMenuScreen extends de.carrotclient.mod.compat.CompatScreen {
     private int left, top, right, bottom, gridLeft, gridTop;
 
     public CarrotMenuScreen(Screen parent) {
-        super(Text.translatable("carrotclient.menu.title"));
+        super(Texts.translatable("carrotclient.menu.title"));
         this.parent = parent;
     }
 
@@ -57,104 +55,106 @@ public class CarrotMenuScreen extends de.carrotclient.mod.compat.CompatScreen {
         for (int i = 0; i < features.length; i++) {
             int x = gridLeft + (i % 2) * (CARD_WIDTH + GAP);
             int y = gridTop + (i / 2) * (CARD_HEIGHT + GAP);
-            addDrawableChild(new FeatureCard(features[i], x, y, CARD_WIDTH, CARD_HEIGHT));
+            addCard(new FeatureCard(features[i], x, y));
         }
     }
 
-    private static void carrot(DrawContext context, int x, int y, int scale) {
+    private static int pixel(char code) {
+        switch (code) {
+            case 'O': return ORANGE;
+            case 'o': return 0xFFFFC08A;
+            case 'd': return 0xFFC9561B;
+            case 'G': return 0xFF6CC24A;
+            case 'g': return 0xFF3E8A35;
+            default: return 0;
+        }
+    }
+
+    private static void carrot(Draw draw, int x, int y, int scale) {
         for (int row = 0; row < CARROT.length; row++) {
             for (int col = 0; col < 16; col++) {
-                int color = switch (CARROT[row].charAt(col)) {
-                    case 'O' -> ORANGE;
-                    case 'o' -> 0xFFFFC08A;
-                    case 'd' -> 0xFFC9561B;
-                    case 'G' -> 0xFF6CC24A;
-                    case 'g' -> 0xFF3E8A35;
-                    default -> 0;
-                };
-                if (color != 0) context.fill(x + col * scale, y + row * scale, x + (col + 1) * scale, y + (row + 1) * scale, color);
+                int color = pixel(CARROT[row].charAt(col));
+                if (color != 0) draw.fill(x + col * scale, y + row * scale, x + (col + 1) * scale, y + (row + 1) * scale, color);
             }
         }
     }
 
-    static void frame(DrawContext context, int x1, int y1, int x2, int y2, int color) {
-        context.fill(x1, y1, x2, y1 + 1, color);
-        context.fill(x1, y2 - 1, x2, y2, color);
-        context.fill(x1, y1, x1 + 1, y2, color);
-        context.fill(x2 - 1, y1, x2, y2, color);
+    static void frame(Draw draw, int x1, int y1, int x2, int y2, int color) {
+        draw.fill(x1, y1, x2, y1 + 1, color);
+        draw.fill(x1, y2 - 1, x2, y2, color);
+        draw.fill(x1, y1, x1 + 1, y2, color);
+        draw.fill(x2 - 1, y1, x2, y2, color);
     }
 
     @Override
-    protected void drawBackground(DrawContext context) {
+    protected void paintBackground(Draw draw) {
         // Left rail with the mascot, then the main panel.
-        context.fill(left, top, left + RAIL, bottom, 0xE0102047);
-        frame(context, left, top, left + RAIL, bottom, 0xFF24397A);
-        carrot(context, left + (RAIL - 32) / 2, top + 10, 2);
+        draw.fill(left, top, left + RAIL, bottom, 0xE0102047);
+        frame(draw, left, top, left + RAIL, bottom, 0xFF24397A);
+        carrot(draw, left + (RAIL - 32) / 2, top + 10, 2);
         int panelLeft = left + RAIL + 8;
-        context.fill(panelLeft, top, right, bottom, PANEL);
-        frame(context, panelLeft, top, right, bottom, LINE);
-        context.fill(panelLeft + 1, top + 27, right - 1, top + 28, LINE);
+        draw.fill(panelLeft, top, right, bottom, PANEL);
+        frame(draw, panelLeft, top, right, bottom, LINE);
+        draw.fill(panelLeft + 1, top + 27, right - 1, top + 28, LINE);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
-        TextRenderer text = this.textRenderer;
+    protected void paint(Draw draw) {
         int panelLeft = left + RAIL + 8;
         // Header: active "MODS" tab and the brand.
-        Text tab = Text.translatable("carrotclient.menu.mods");
-        int tabWidth = text.getWidth(tab) + 16;
-        context.fill(panelLeft + 10, top + 7, panelLeft + 10 + tabWidth, top + 22, 0xFF1A3170);
-        context.fill(panelLeft + 10, top + 20, panelLeft + 10 + tabWidth, top + 22, ORANGE);
-        context.drawText(text, tab, panelLeft + 18, top + 10, 0xFFFFFFFF, true);
-        int brandX = right - 12 - text.getWidth("CARROTCLIENT");
-        context.drawText(text, "CARROT", brandX, top + 10, ORANGE, true);
-        context.drawText(text, "CLIENT", brandX + text.getWidth("CARROT"), top + 10, 0xFFFFFFFF, true);
-        Text hint = Text.translatable("carrotclient.menu.hint");
-        context.drawText(text, hint, gridLeft, bottom - 16, MUTED, false);
-        Text rail = Text.literal("MENU");
-        context.drawText(text, rail, left + (RAIL - text.getWidth(rail)) / 2, top + 50, 0xFF9FB0DC, false);
+        Component tab = Texts.translatable("carrotclient.menu.mods");
+        int tabWidth = draw.width(tab) + 16;
+        draw.fill(panelLeft + 10, top + 7, panelLeft + 10 + tabWidth, top + 22, 0xFF1A3170);
+        draw.fill(panelLeft + 10, top + 20, panelLeft + 10 + tabWidth, top + 22, ORANGE);
+        draw.text(tab, panelLeft + 18, top + 10, 0xFFFFFFFF, true);
+        int brandX = right - 12 - draw.width("CARROTCLIENT");
+        draw.text("CARROT", brandX, top + 10, ORANGE, true);
+        draw.text("CLIENT", brandX + draw.width("CARROT"), top + 10, 0xFFFFFFFF, true);
+        Component hint = Texts.translatable("carrotclient.menu.hint");
+        draw.text(hint, gridLeft, bottom - 16, MUTED, false);
+        Component rail = Texts.literal("MENU");
+        draw.text(rail, left + (RAIL - draw.width(rail)) / 2, top + 50, 0xFF9FB0DC, false);
     }
 
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 
     @Override
-    public void close() {
-        if (this.client != null) this.client.setScreen(parent);
+    public void onClose() {
+        Screens.open(Minecraft.getInstance(), parent);
     }
 
     /** One clickable feature card: name, short description and an ON/OFF tag. */
-    private static final class FeatureCard extends de.carrotclient.mod.compat.ClickCard {
+    private static final class FeatureCard extends ClickCard {
         private final Feature feature;
+        private final int left, top;
 
-        FeatureCard(Feature feature, int x, int y, int width, int height) {
-            super(x, y, width, height, Text.translatable(feature.translationKey()));
+        FeatureCard(Feature feature, int left, int top) {
+            super(left, top, CARD_WIDTH, CARD_HEIGHT, Texts.translatable(feature.translationKey()));
             this.feature = feature;
+            this.left = left;
+            this.top = top;
         }
 
         @Override
-        protected void renderCard(DrawContext context, int mouseX, int mouseY, float delta) {
-            TextRenderer text = MinecraftClient.getInstance().textRenderer;
+        protected void paint(Draw draw, boolean hovered) {
             boolean on = feature.enabled();
-            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            context.fill(x, y, x + w, y + h, isHovered() ? CARD_HOVER : CARD);
-            frame(context, x, y, x + w, y + h, isHovered() ? 0xFF3B5190 : LINE);
-            context.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, on ? ORANGE_DARK : 0xFF0A1022);
+            int x = left, y = top, w = CARD_WIDTH, h = CARD_HEIGHT;
+            draw.fill(x, y, x + w, y + h, hovered ? CARD_HOVER : CARD);
+            frame(draw, x, y, x + w, y + h, hovered ? 0xFF3B5190 : LINE);
+            draw.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, on ? ORANGE_DARK : 0xFF0A1022);
             // State tag on the right.
-            Text state = Text.translatable(on ? "carrotclient.on" : "carrotclient.off");
+            Component state = Texts.translatable(on ? "carrotclient.on" : "carrotclient.off");
             int tagWidth = 26;
-            int tagX = x + w - tagWidth - 6, tagY = y + 6;
-            context.fill(tagX, tagY, tagX + tagWidth, tagY + 12, on ? 0xFF1F4D1C : 0xFF1A1F30);
-            frame(context, tagX, tagY, tagX + tagWidth, tagY + 12, on ? 0xFF3D8F3A : 0xFF2A3045);
-            context.drawCenteredTextWithShadow(text, state, tagX + tagWidth / 2, tagY + 2, on ? 0xFFA6F08F : 0xFF8A92AB);
+            int tagX = x + w - tagWidth - 6, tagY = y + 4;
+            draw.fill(tagX, tagY, tagX + tagWidth, tagY + 12, on ? 0xFF1F4D1C : 0xFF1A1F30);
+            frame(draw, tagX, tagY, tagX + tagWidth, tagY + 12, on ? 0xFF3D8F3A : 0xFF2A3045);
+            draw.centered(state, tagX + tagWidth / 2, tagY + 2, on ? 0xFFA6F08F : 0xFF8A92AB);
             // Name and description.
-            int textWidth = w - tagWidth - 18;
-            context.drawText(text, getMessage().copy().formatted(net.minecraft.util.Formatting.BOLD), x + 7, y + 6, on ? 0xFFFFFFFF : 0xFFC9D2EC, true);
-            List<OrderedText> lines = text.wrapLines(Text.translatable(feature.translationKey() + ".tip"), textWidth);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) context.drawText(text, lines.get(i), x + 7, y + 18 + i * 9, MUTED, false);
+            draw.text(getMessage().copy().withStyle(ChatFormatting.BOLD), x + 7, y + 6, on ? 0xFFFFFFFF : 0xFFC9D2EC, true);
+            draw.wrapped(Texts.translatable(feature.translationKey() + ".tip"), x + 7, y + 18, w - 14, 2, MUTED);
         }
 
         @Override
@@ -163,8 +163,8 @@ public class CarrotMenuScreen extends de.carrotclient.mod.compat.CompatScreen {
         }
 
         @Override
-        protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-            builder.put(NarrationPart.TITLE, getMessage().copy().append(": ").append(Text.translatable(feature.enabled() ? "carrotclient.on" : "carrotclient.off")));
+        protected Component narration() {
+            return getMessage().copy().append(": ").append(Texts.translatable(feature.enabled() ? "carrotclient.on" : "carrotclient.off"));
         }
     }
 }

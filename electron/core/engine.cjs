@@ -42,6 +42,14 @@ function maven(lib) {
 async function javaVersion(file) {
   try { const r = await exec(file, ['-version'], { windowsHide: true, timeout: 10000 }); const match = (r.stderr + r.stdout).match(/version\s+"(?:1\.)?(\d+)/); return match ? Number(match[1]) : 0; } catch { return 0; }
 }
+// Java 16 (Minecraft 1.17) was only published as a full JDK, every other generation as a smaller JRE.
+async function javaPackage(major, signal, getJson = json) {
+  for (const type of ['jre', 'jdk']) {
+    const assets = await getJson(`https://api.adoptium.net/v3/assets/latest/${major}/hotspot?architecture=x64&image_type=${type}&os=windows&vendor=eclipse`, signal);
+    if (assets[0]?.binary?.package) return assets[0].binary.package;
+  }
+  return null;
+}
 function extractZip(file, root, excludes = []) {
   const archive = new AdmZip(file);
   for (const entry of archive.getEntries()) {
@@ -183,8 +191,7 @@ class Engine {
     const candidates = ['java'];
     if (process.env.JAVA_HOME) candidates.unshift(path.join(process.env.JAVA_HOME, 'bin', 'java.exe'));
     for (const candidate of candidates) if (await javaVersion(candidate) === major) return candidate;
-    const assets = await json(`https://api.adoptium.net/v3/assets/latest/${major}/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse`, signal);
-    const binary = assets[0]?.binary?.package;
+    const binary = await javaPackage(major, signal);
     if (!binary) throw new Error(`Java ${major} konnte nicht automatisch gefunden werden. Bitte wähle Java in den Einstellungen.`);
     const zip = path.join(this.store.root, 'runtime', `java-${major}.zip`);
     await download({ url: binary.link, sha256: binary.checksum, size: binary.size }, zip, signal, onBytes);
@@ -223,6 +230,8 @@ class Engine {
     const features = { has_custom_resolution: true };
     const gameArguments = profile.arguments.game || [];
     const quickPlay = server && JSON.stringify(gameArguments).includes('is_quick_play_multiplayer');
+    // Minecraft 1.17 itself crashes when --server joins before its shaders are loaded, so it starts in the main menu.
+    const legacyJoin = server && !quickPlay && instance.version !== '1.17';
     if (quickPlay) { features.is_quick_play_multiplayer = true; variables.quickPlayMultiplayer = server.host + ':' + (server.port || 25565); }
     if (this.beforeLaunch) await this.beforeLaunch(id, game).catch(() => {});
     // Forge-family launchers exclude the original game jar from their module scan.
@@ -232,7 +241,7 @@ class Engine {
     const loggingFile = logging?.file?.id && /^[\w.-]{1,80}$/.test(logging.file.id) ? path.join(this.store.root, 'assets', 'log_configs', logging.file.id) : null;
     const loggingArgs = loggingFile && typeof logging.argument === 'string' && await fs.access(loggingFile).then(() => true, () => false) ? [logging.argument.replace('${path}', loggingFile)] : [];
     const legacySize = profile.legacy ? ['--width', String(settings.width), '--height', String(settings.height)] : [];
-    const args = [`-Xmx${settings.memory}M`, `-Xms${Math.min(512, settings.memory)}M`, '-Dlog4j2.formatMsgNoLookups=true', ...loggingArgs, ...jvm, ...extraJvm, profile.mainClass, ...argsFrom(gameArguments, variables, features), ...legacySize, ...(server && !quickPlay ? ['--server', server.host, '--port', String(server.port || 25565)] : [])];
+    const args = [`-Xmx${settings.memory}M`, `-Xms${Math.min(512, settings.memory)}M`, '-Dlog4j2.formatMsgNoLookups=true', ...loggingArgs, ...jvm, ...extraJvm, profile.mainClass, ...argsFrom(gameArguments, variables, features), ...legacySize, ...(legacyJoin ? ['--server', server.host, '--port', String(server.port || 25565)] : [])];
     const launchJob={id:crypto.randomUUID(),instanceId:id,name:instance.name,state:'running',stage:'Minecraft startet',progress:95,bytes:0,started:Date.now()};this.jobs.unshift(launchJob);this.jobs=this.jobs.slice(0,30);this.change(launchJob,{});
     await this.rotateLog(game);
     const log = require('node:fs').createWriteStream(path.join(game, 'launcher-game.log'));
@@ -274,4 +283,4 @@ Object.assign(Engine.prototype, {
   settings(id) { return this.store.effective ? this.store.effective(id) : this.store.data.settings; },
   liveLog(id) { const live = this.logs.get(id); return live ? { lines: live.lines.slice(), running: live.running, started: live.started } : { lines: [], running: false }; }
 });
-module.exports = { Engine, allowed, argsFrom, maven, javaVersion, modernize, listed };
+module.exports = { Engine, allowed, argsFrom, maven, javaVersion, javaPackage, modernize, listed };

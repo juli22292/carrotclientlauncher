@@ -3,11 +3,6 @@
   "minVersion": "0.8",
   "package": "de.carrotclient.mod.mixin",
   "compatibilityLevel": "JAVA_${java_version}",
-  "client": [
-    "GameOptionsMixin",
-    "GameRendererMixin",
-    "MouseMixin",
-    "SimpleOptionAccessor"
-  ],
+  "client": ["${mixins}"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -21,6 +21,8 @@ export const clientFeatures = [
 ];
 const defaults = { fullbright: true, appleSkin: true, fpsDisplay: true, coordinates: false, armorHud: true, keystrokes: false, toggleSprint: false, zoom: true };
 
+const versionLabel = versions => versions.length > 4 ? `${versions[0]} – ${versions.at(-1)}` : versions.join(', ');
+
 export default function ClientModsPage({ instances, running, busy, notify, onOpen, refreshKey }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState('');
@@ -81,7 +83,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
         <p>{t('Fullbright, AppleSkin, Zoom und mehr. Im Spiel öffnest du das Menü jederzeit mit Rechtsshift. Bei jedem Start werden die Mods automatisch aktualisiert.')}</p>
         <div className="cm-tags">
           <span>Fabric</span>
-          <span>Minecraft {versions.length ? versions.join(' · ') : '…'}</span>
+          <span>Minecraft {versions.length ? versionLabel(versions) : '…'}</span>
           {bundle?.available && <span>v{bundle.version}</span>}
           <span><kbd>⇧ {t('Rechts')}</kbd> {t('Menü')}</span>
           <span><kbd>C</kbd> {t('Zoom')}</span>
@@ -117,12 +119,13 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
                 {current.installed ? (current.outdated ? t('Installiert, Update verfügbar') : t('CarrotClient-Mods installiert')) : t('Noch nicht installiert')}</li>
               {current.installed && <li className={current.fabricApi ? 'ok' : ''}>{current.fabricApi ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}
                 {current.fabricApi ? t('Fabric API vorhanden') : t('Fabric API fehlt')}</li>}
-              {current.installed && config.appleSkin && <li className={current.appleSkin ? 'ok' : ''}>{current.appleSkin ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}
+              {config.appleSkin && !current.appleSkinAvailable && <li><CircleAlert size={15} />{t('AppleSkin gibt es nicht für Minecraft {0}', { 0: current.instance.version })}</li>}
+              {current.installed && config.appleSkin && current.appleSkinAvailable && <li className={current.appleSkin ? 'ok' : ''}>{current.appleSkin ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}
                 {current.appleSkin ? t('AppleSkin vorhanden') : t('AppleSkin fehlt')}</li>}
             </ul>
             {isRunning && <p className="cm-muted">{t('Beende Minecraft, um die Mods zu ändern.')}</p>}
             <div className="cm-actions">
-              {(!current.installed || current.outdated || !current.fabricApi || (config.appleSkin && !current.appleSkin)) && <button className="button primary" disabled={!bundle.available || !!working || busy || isRunning} onClick={install}>
+              {(!current.installed || current.outdated || !current.fabricApi || (config.appleSkin && current.appleSkinAvailable && !current.appleSkin)) && <button className="button primary" disabled={!bundle.available || !!working || busy || isRunning} onClick={install}>
                 {working === 'install' ? <LoaderCircle size={16} className="spin" /> : current.installed ? <RefreshCw size={16} /> : <Download size={16} />}
                 {current.installed ? (current.outdated ? t('Aktualisieren') : t('Fehlendes ergänzen')) : t('Installieren')}
               </button>}
@@ -131,7 +134,7 @@ export default function ClientModsPage({ instances, running, busy, notify, onOpe
               </button>}
             </div>
             {current.installed && <p className="cm-muted">{t('Änderungen an den Schaltern gelten beim nächsten Start. Im Spiel kannst du sie mit Rechtsshift ändern.')}</p>}
-          </> : <p className="cm-muted">{t('Du hast noch keine Fabric-Instanz mit Minecraft {0}.', { 0: versions.join(', ') })}</p>}
+          </> : <p className="cm-muted">{t('Du hast noch keine Fabric-Instanz mit Minecraft {0}.', { 0: versionLabel(versions) })}</p>}
           {versions.length > 1 && <label className="field cm-version">{t('Minecraft-Version für die neue Instanz')}
             <select value={createVersion} onChange={event => setNewVersion(event.target.value)}>
               {[...versions].reverse().map(version => <option key={version} value={version}>{version}</option>)}

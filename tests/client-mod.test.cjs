@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {Store}=require('../electron/core/store.cjs');
-const {ClientMod,FEATURES,validConfig}=require('../electron/core/client-mod.cjs');
+const {ClientMod,FEATURES,validConfig,versionLabel}=require('../electron/core/client-mod.cjs');
 
 async function setup(context,{bundle=true}={}){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'carrot-client-mod-'));
@@ -60,4 +60,37 @@ test('picks the jar for the Minecraft version of each instance and switches off 
  store.instance(old.id).version='1.21.1';
  assert.equal(await mod.sync(old.id),false);
  assert.deepEqual(await fs.readdir(path.join(store.directory(old.id),'mods')).then(n=>n.filter(f=>f.startsWith('carrotclient'))),['carrotclient-mod-2.0.0-mc1.20.1.jar.disabled']);
+});
+
+test('one jar serves several Minecraft versions and AppleSkin is left out where it does not exist',async context=>{
+ const {store,mod,planned}=await setup(context,{bundle:false});
+ const dir=mod.bundleDirs[1],file='carrotclient-mod-3.0.0-mc1.16.2.jar';
+ await fs.writeFile(path.join(dir,file),'jar');
+ await fs.writeFile(path.join(dir,'mod-info.json'),JSON.stringify({version:'3.0.0',loader:'fabric',minecraft:'1.16.5',file,builds:['1.16.2','1.16.3','1.16.4','1.16.5'].map(minecraft=>({minecraft,file}))}));
+ assert.deepEqual((await mod.bundle()).versions,['1.16.2','1.16.3','1.16.4','1.16.5']);
+ const without=await store.create({name:'Ohne',version:'1.16.3',loader:'fabric'}),withIt=await store.create({name:'Mit',version:'1.16.5',loader:'fabric'});
+ let status=await mod.install(without.id,{appleSkin:true});
+ assert.deepEqual(planned,['P7dR8mSH']);
+ let entry=status.instances.find(i=>i.id===without.id);assert.deepEqual([entry.installed,entry.outdated,entry.fabricApi,entry.appleSkin,entry.appleSkinAvailable],[true,false,true,false,false]);
+ status=await mod.install(withIt.id,{appleSkin:true});
+ entry=status.instances.find(i=>i.id===withIt.id);assert.deepEqual([entry.appleSkin,entry.appleSkinAvailable],[true,true]);
+});
+
+test('accepts Fabric API builds that still use the old mod id',async context=>{
+ const {store,mod,planned}=await setup(context);const i=await store.create({name:'Alt',version:'1.21.1',loader:'fabric'});
+ mod.content.mods=async()=>[{file:'fabric-api-0.42.0+1.16.jar',modId:'fabric',enabled:true}];
+ const status=await mod.install(i.id,{appleSkin:false});
+ assert.deepEqual(planned,[]);assert.equal(status.instances[0].fabricApi,true);
+});
+
+test('names many versions as a range',()=>{
+ assert.equal(versionLabel(['1.20.1','1.21.4']),'1.20.1, 1.21.4');
+ assert.equal(versionLabel(['1.16','1.16.1','1.16.2','1.16.3','26.4.1']),'1.16 – 26.4.1');
+});
+
+test('uses the JDK when a Java generation has no JRE',async()=>{
+ const {javaPackage}=require('../electron/core/engine.cjs'),asked=[];
+ const found=await javaPackage(16,undefined,async url=>{asked.push(new URL(url).searchParams.get('image_type'));return asked.length===1?[]:[{binary:{package:{link:'https://example.invalid/jdk.zip'}}}];});
+ assert.deepEqual(asked,['jre','jdk']);assert.equal(found.link,'https://example.invalid/jdk.zip');
+ assert.equal(await javaPackage(99,undefined,async()=>[]),null);
 });

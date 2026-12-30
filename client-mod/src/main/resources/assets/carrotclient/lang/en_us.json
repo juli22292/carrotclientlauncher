@@ -21,7 +21,7 @@
   "carrotclient.feature.toggleSprint": "Toggle sprint",
   "carrotclient.feature.toggleSprint.tip": "You sprint automatically while moving forward.",
   "carrotclient.feature.zoom": "Zoom",
-  "carrotclient.feature.zoom.tip": "Hold C to zoom in. Use the mouse wheel to change the strength.",
+  "carrotclient.feature.zoom.tip": "Hold C to zoom. The mouse wheel changes the strength.",
   "carrotclient.toast.fullbright": "Fullbright: %s",
   "carrotclient.menu.mods": "MODS",
   "carrotclient.menu.hint": "Click to toggle · ESC closes",

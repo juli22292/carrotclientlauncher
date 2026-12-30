@@ -10,12 +10,21 @@ const FEATURES = {
 const FALLBACK_MINECRAFT = '1.21.1';
 const FABRIC_API = 'P7dR8mSH';
 const APPLESKIN = 'EsAfCjCV';
+// AppleSkin was never published for these versions; everything else works without it.
+const NO_APPLESKIN = new Set(['1.16', '1.16.1', '1.16.2', '1.16.3', '1.17']);
+// Fabric API was called "fabric" until 2022.
+const FABRIC_API_IDS = ['fabric-api', 'fabric'];
 const JAR = /^carrotclient-mod-[\w.+-]+\.jar(?:\.disabled)?$/i;
 
 function validConfig(value) {
   const out = {};
   if (value && typeof value === 'object') for (const key of Object.keys(FEATURES)) if (typeof value[key] === 'boolean') out[key] = value[key];
   return out;
+}
+
+/** "1.20.1, 1.21.1" for a few versions, "1.16 – 26.4.1" for many (oldest first). */
+function versionLabel(versions) {
+  return versions.length > 4 ? `${versions[0]} – ${versions.at(-1)}` : versions.join(', ');
 }
 
 class ClientMod {
@@ -85,7 +94,7 @@ class ClientMod {
       let fabricApi = false, appleSkin = false;
       if (installed) try {
         const mods = await this.content.mods(instance.id);
-        fabricApi = mods.some(mod => mod.modId === 'fabric-api' && mod.enabled);
+        fabricApi = mods.some(mod => FABRIC_API_IDS.includes(mod.modId) && mod.enabled);
         appleSkin = mods.some(mod => mod.modId === 'appleskin' && mod.enabled);
       } catch {}
       const build = ClientMod.buildFor(bundle, instance.version);
@@ -96,6 +105,7 @@ class ClientMod {
         outdated: !!installed && !!build && installed !== build.file,
         fabricApi,
         appleSkin,
+        appleSkinAvailable: !NO_APPLESKIN.has(instance.version),
         config: await this.config(instance.id)
       });
     }
@@ -115,7 +125,7 @@ class ClientMod {
     const instance = this.store.instance(id), bundle = await this.bundle();
     if (!bundle.available) throw new Error('Die CarrotClient-Mod ist in dieser Ausgabe noch nicht enthalten.');
     const build = ClientMod.buildFor(bundle, instance.version);
-    if (instance.loader !== 'fabric' || !build) throw new Error(`Die CarrotClient-Mod benötigt Fabric mit Minecraft ${bundle.versions.join(', ')}.`);
+    if (instance.loader !== 'fabric' || !build) throw new Error(`Die CarrotClient-Mod benötigt Fabric mit Minecraft ${versionLabel(bundle.versions)}.`);
     this.content.guard(id);
     await this.copyJar(id, build);
     const saved = await this.writeConfig(id, config);
@@ -127,10 +137,10 @@ class ClientMod {
   async dependencies(id, config) {
     let mods = await this.content.mods(id);
     const wanted = [FABRIC_API];
-    if (config.appleSkin) wanted.push(APPLESKIN);
+    if (config.appleSkin && !NO_APPLESKIN.has(this.store.instance(id).version)) wanted.push(APPLESKIN);
     for (const project of wanted) {
-      const modId = project === FABRIC_API ? 'fabric-api' : 'appleskin';
-      const present = mods.find(mod => mod.modId === modId);
+      const ids = project === FABRIC_API ? FABRIC_API_IDS : ['appleskin'];
+      const present = mods.find(mod => ids.includes(mod.modId));
       if (present && !present.enabled) await this.content.toggleMod(id, present.file);
       if (present) continue;
       const plan = await this.content.plan(id, project);
@@ -164,4 +174,4 @@ class ClientMod {
   }
 }
 
-module.exports = { ClientMod, FEATURES, validConfig };
+module.exports = { ClientMod, FEATURES, validConfig, versionLabel };

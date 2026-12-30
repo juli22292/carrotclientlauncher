@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -31,7 +32,7 @@ public final class CarrotConfig {
     private static CarrotConfig load() {
         try {
             if (Files.exists(FILE)) {
-                CarrotConfig loaded = GSON.fromJson(Files.readString(FILE), CarrotConfig.class);
+                CarrotConfig loaded = GSON.fromJson(new String(Files.readAllBytes(FILE), StandardCharsets.UTF_8), CarrotConfig.class);
                 if (loaded != null) return loaded;
             }
         } catch (Exception error) {
@@ -46,7 +47,7 @@ public final class CarrotConfig {
         try {
             Files.createDirectories(FILE.getParent());
             Path temporary = FILE.resolveSibling("carrotclient.json.tmp");
-            Files.writeString(temporary, GSON.toJson(this));
+            Files.write(temporary, GSON.toJson(this).getBytes(StandardCharsets.UTF_8));
             Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException error) {
             CarrotClient.LOGGER.warn("CarrotClient settings could not be saved.", error);

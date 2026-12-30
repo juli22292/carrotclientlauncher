@@ -1,0 +1,88 @@
+// Builds the mod for one group of Minecraft versions: -Pmc=<name of a file in versions/>.
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' apply false
+    id 'net.fabricmc.fabric-loom' apply false
+}
+
+def mc = project.property('mc').toString()
+def versionFile = file("versions/${mc}.properties")
+if (!versionFile.exists()) throw new GradleException("Unbekannter Build ${mc}: versions/${mc}.properties fehlt.")
+def target = new Properties()
+versionFile.withInputStream { target.load(it) }
+def javaVersion = target.java_version.toInteger()
+def games = target.minecraft_versions.tokenize(',')*.trim()
+def obfuscated = mc.startsWith('1.')
+
+def compare = { String a, String b ->
+    def x = a.tokenize('.')*.toInteger(), y = b.tokenize('.')*.toInteger()
+    for (i in 0..<Math.max(x.size(), y.size())) {
+        def c = (x[i] ?: 0) <=> (y[i] ?: 0)
+        if (c) return c
+    }
+    return 0
+}
+
+// Code that differs between Minecraft versions: src/compat/<part>/<first version>/java.
+// Every part contributes the newest folder that is not newer than the version being built.
+def compatDirs = file('src/compat').listFiles().findAll { it.directory }.sort().collect { part ->
+    def fitting = part.listFiles().findAll { it.directory && compare(it.name, mc) <= 0 }
+    if (!fitting) throw new GradleException("src/compat/${part.name} hat keinen Ordner für Minecraft ${mc}.")
+    new File(fitting.max { a, b -> compare(a.name, b.name) }, 'java')
+}
+def mixins = (compatDirs + file('src/main/java')).collectMany { dir ->
+    (new File(dir, 'de/carrotclient/mod/mixin').listFiles() ?: []).collect { it.name - '.java' }
+}.sort()
+
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+version = "${mod_version}+mc${mc}"
+group = maven_group
+layout.buildDirectory = file("build/${mc}")
+base { archivesName = archives_base_name }
+
+sourceSets.main.java.srcDirs(compatDirs)
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    if (obfuscated) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_version}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${loader_version_26}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_version}"
+    }
+}
+
+processResources {
+    // Both lists stand between quotes in the JSON files.
+    def values = [
+        version          : project.version.toString(),
+        minecraft_version: games.join('", "'),
+        java_version     : javaVersion,
+        mixins           : mixins.join('", "'),
+        // Fabric API was called "fabric" until 2022 and still answers to that name before 26.1.
+        fabric_api       : compare(mc, '1.20') < 0 ? 'fabric' : 'fabric-api'
+    ]
+    inputs.properties values
+    filesMatching(['fabric.mod.json', 'carrotclient.mixins.json']) { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = javaVersion
+    it.options.encoding = 'UTF-8'
+}
+
+// Copies the jar to dist/ and records its Minecraft versions in dist/builds/.
+tasks.register('singleBundle') {
+    def jarTask = tasks.named(obfuscated ? 'remapJar' : 'jar')
+    dependsOn jarTask
+    def jarFile = jarTask.flatMap { it.archiveFile }
+    def dist = file('dist')
+    def name = "carrotclient-mod-${mod_version}-mc${mc}.jar".toString()
+    doLast {
+        new File(dist, 'builds').mkdirs()
+        java.nio.file.Files.copy(jarFile.get().asFile.toPath(), new File(dist, name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        new File(dist, "builds/${mc}.json").text = groovy.json.JsonOutput.toJson(games.collect { [minecraft: it, file: name] })
+    }
+}

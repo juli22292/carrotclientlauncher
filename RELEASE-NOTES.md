@@ -1,21 +1,11 @@
-## CarrotClientLauncher 1.0.1
+## CarrotClientLauncher 1.1.0
 
-Ein großes Update mit vielen Wünschen aus der Liste. Installierte Launcher ab 1.0.0 aktualisieren sich von selbst. Neu installieren geht wie gewohnt mit **CarrotClientLauncher-Setup-x64.exe**.
+Installierte Launcher ab 1.0.0 aktualisieren sich von selbst. Neu installieren geht wie gewohnt mit **CarrotClientLauncher-Setup-x64.exe**.
 
-**Mehrere Microsoft-Konten.** Melde dich mit mehreren Konten an und wechsle im Profil-Dialog mit einem Klick. Abmelden entfernt nur das gewählte Konto.
+**CarrotClient-Mods für alle Versionen ab 1.16.** Die eigenen Client-Mods laufen jetzt auf Fabric mit jeder Minecraft-Version von 1.16 bis 26.4.1. Bestehende Instanzen bekommen die neue Mod-Version beim nächsten Start automatisch.
 
-**Einstellungen pro Instanz.** Unter Instanz → Einstellungen → **Leistung & Start** legst du Arbeitsspeicher, Java, Fenstergröße und eigene JVM-Argumente nur für diese Instanz fest. Leere Felder nutzen weiter die Launcher-Einstellungen. JVM-Argumente für alle Instanzen findest du unter Einstellungen → Leistung & Java.
+**Zoom repariert.** Die Taste C war bis Minecraft 1.21.8 schon von Minecraft selbst belegt, deshalb passierte beim Zoomen nichts. Jetzt funktioniert der Zoom auch dann, wenn zwei Funktionen auf derselben Taste liegen.
 
-**Live-Spielkonsole.** Unter **Fehler & Logs** siehst du die Ausgabe von Minecraft live, kannst sie durchsuchen und kopieren. Die Protokolle der letzten zehn Starts bleiben erhalten.
+**AppleSkin.** Für Minecraft 1.16 bis 1.16.3 und 1.17 gibt es AppleSkin nicht. Der Launcher zeigt das jetzt an und installiert alles andere trotzdem.
 
-**Zurück nach dem Spielen.** Wenn Minecraft beendet wird, holt sich der Launcher sein Fenster zurück. Bei einem Absturz siehst du den Hinweis sofort.
-
-**Download-Warteschlange.** Mehrere Instanzen lassen sich nacheinander installieren. Wartende Downloads stehen unter Downloads und lassen sich einzeln abbrechen.
-
-**Ältere Versionen.** Vanilla-Instanzen gibt es jetzt auch für Minecraft ab 1.8, zum Beispiel 1.8.9 oder 1.12.2. Der Launcher nutzt dabei Mojangs sichere Log4j-Einstellungen.
-
-**CarrotClient-Mods für mehr Versionen.** Die eigenen Client-Mods laufen jetzt auf Fabric mit Minecraft 1.20.1, 1.21.1, 1.21.4, 1.21.8 und 1.21.11.
-
-**Schneller.** Mod-Updates werden mit einer einzigen Abfrage bei Modrinth gesucht, bereits geprüfte Spieldateien werden nicht jedes Mal neu durchgerechnet und die Hintergrundbilder sind zehnmal kleiner.
-
-**Flacher Pixel-Look.** Farbverläufe, Leuchteffekte und der Glanz auf dem Spielen-Knopf sind raus.
+**Minecraft 1.17 ohne eigenes Java.** Der Launcher lädt das dafür nötige Java 16 jetzt automatisch, vorher brach die Installation ab, wenn es auf dem PC fehlte. Direkt mit einem Server startet 1.17 nicht mehr, weil Minecraft selbst dabei abstürzt. Der Launcher öffnet dort das Hauptmenü.

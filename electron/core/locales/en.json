@@ -847,6 +847,7 @@
   "Aus": "Off",
   "AppleSkin vorhanden": "AppleSkin present",
   "AppleSkin fehlt": "AppleSkin missing",
+  "AppleSkin gibt es nicht für Minecraft {0}": "AppleSkin is not available for Minecraft {0}",
   "Fehlendes ergänzen": "Add missing mods",
   "Neu in 0.1.1": "New in 0.1.1",
   "Pixel-Look": "Pixel look",
